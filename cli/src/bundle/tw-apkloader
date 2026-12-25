@@ -1,0 +1,12 @@
+#!/bin/sh
+# Follows links, so that a link to this file can be put on the PATH.
+file=$0
+while [ -L "$file" ]; do
+    link=$(readlink "$file")
+    case $link in
+        /*) file=$link ;;
+        *) file=$(dirname "$file")/$link ;;
+    esac
+done
+dir=$(cd "$(dirname "$file")" && pwd)
+exec "$dir/runtime/bin/java" -cp "$dir/lib/*" io.github.wmehanna.twapkloader.cli.Main "$@"

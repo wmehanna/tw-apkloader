@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">tw-apkloader</string>
+    <string name="error_unpack">Tiny Wings could not be unpacked. Free up 200 MB and open the app again. If that does not help, build the app again.</string>
+    <string name="error_start">Tiny Wings could not start on this device. If you report this, please add a log.</string>
+    <string name="close">Close</string>
+</resources>

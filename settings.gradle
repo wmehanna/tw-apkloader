@@ -1,0 +1,33 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// Android Studio writes local.properties itself. This does the same for the
+// command line when the Android SDK is in its usual place.
+def localProperties = new File(rootDir, 'local.properties')
+if (!localProperties.exists() && !System.getenv('ANDROID_HOME') && !System.getenv('ANDROID_SDK_ROOT')) {
+    def home = System.getProperty('user.home')
+    def sdk = [
+        "$home/Library/Android/sdk",         // macOS
+        "$home/Android/Sdk",                 // Linux
+        "$home/AppData/Local/Android/Sdk",   // Windows
+    ].collect { new File(it) }.find { it.isDirectory() }
+    if (sdk) {
+        localProperties.text = "sdk.dir=${sdk.path.replace('\\', '/').replace(':', '\\:')}\n"
+    }
+}
+
+rootProject.name = 'tw-apkloader'
+include ':app', ':core', ':cli'

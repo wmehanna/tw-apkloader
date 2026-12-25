@@ -1,0 +1,20 @@
+.gradle/
+.cxx/
+.idea/
+.kotlin/
+build/
+local.properties
+*.iml
+.DS_Store
+*.apk
+*.idsig
+*.keystore
+*.jks
+
+# Never commit game files
+*.ipa
+*.app/
+Payload/
+SC_Info/
+*.bin
+app/src/main/assets/

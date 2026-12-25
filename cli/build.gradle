@@ -1,0 +1,66 @@
+plugins {
+    id 'application'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+application {
+    applicationName = 'tw-apkloader'
+    mainClass = 'io.github.wmehanna.twapkloader.cli.Main'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation 'com.android.tools.build:apksig:9.5.3'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// The Android app without a game, which the tool completes.
+tasks.named('processResources') {
+    dependsOn ':app:assembleRelease'
+    from(project(':app').layout.buildDirectory.file('outputs/apk/release/tw-apkloader-release.apk')) {
+        rename { 'app.apk' }
+    }
+}
+
+tasks.named('jar') {
+    manifest.attributes('Implementation-Version': version)
+}
+
+tasks.named('run') {
+    workingDir = rootDir
+}
+
+// A folder for this kind of computer that runs without installing Java.
+def bundleName = "tw-apkloader-${providers.gradleProperty('bundle').getOrElse('local')}"
+def javaHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile.path }
+def runtimeDir = layout.buildDirectory.dir('runtime')
+
+def runtime = tasks.register('runtime', Exec) {
+    def target = runtimeDir.get().asFile
+    outputs.dir(target)
+    inputs.property('javaHome', javaHome)
+    doFirst { target.deleteDir() } // jlink refuses to replace a folder
+    commandLine "${javaHome.get()}/bin/jlink", '--add-modules', 'java.base', '--strip-java-debug-attributes',
+            '--no-header-files', '--no-man-pages', '--output', target
+}
+
+tasks.register('bundle', Tar) {
+    archiveFileName = "${bundleName}.tar.gz"
+    destinationDirectory = layout.buildDirectory.dir('bundle')
+    compression = Compression.GZIP
+    useFileSystemPermissions() // keeps the bundled Java runnable
+    into('tw-apkloader') {
+        from('src/bundle') { filePermissions { unix('755') } }
+        from(rootProject.file('LICENSE')) // Java and apksig bring their own
+        into('lib') {
+            from(tasks.named('jar'), configurations.named('runtimeClasspath'))
+            // Without versions, so that a newer download unpacked over this one replaces them.
+            rename(/(.+)-[0-9][0-9.]*\.jar/, '$1.jar')
+        }
+        into('runtime') { from(runtime) }
+    }
+}

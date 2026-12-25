@@ -1,0 +1,31 @@
+name: Bug report
+description: Something doesn't work as it should
+body:
+  - type: markdown
+    attributes:
+      value: Please don't attach or link to game files, and don't ask for them.
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Galaxy Z Fold8, Android 17
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you do just before?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: See CONTRIBUTING.md for how to get one.
+      render: text
