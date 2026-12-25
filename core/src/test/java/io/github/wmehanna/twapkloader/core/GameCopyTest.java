@@ -183,6 +183,11 @@ public class GameCopyTest {
     }
 
     @Test
+    public void refusesAFolder() throws IOException {
+        assertRefused(Reason.NOT_IPA, folder.newFolder());
+    }
+
+    @Test
     public void aFileInPlaceOfTheSaveFolderIsLeftOut() throws IOException {
         unpack(ipa(Map.of(PROGRAM, program(MAGIC_64, ARM64, 0), APP + "Documents", bytes("bad"))));
 

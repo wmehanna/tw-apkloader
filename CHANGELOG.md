@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- A window: drop the `.ipa` in and get the `.apk` next to it, on Mac, Windows and Linux, in light and dark
+- The command works as before. On Windows it is now `bin\tw-apkloader`, because `tw-apkloader` opens the window
+
 ## 0.1.0 (25/12/2026)
 
 First version.

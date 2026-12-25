@@ -30,37 +30,88 @@ tasks.named('jar') {
     manifest.attributes('Implementation-Version': version)
 }
 
+tasks.named('test') {
+    testLogging.exceptionFormat = 'full'
+}
+
 tasks.named('run') {
     workingDir = rootDir
 }
 
 // A folder for this kind of computer that runs without installing Java.
 def bundleName = "tw-apkloader-${providers.gradleProperty('bundle').getOrElse('local')}"
+def os = org.gradle.internal.os.OperatingSystem.current()
 def javaHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile.path }
-def runtimeDir = layout.buildDirectory.dir('runtime')
 
-def runtime = tasks.register('runtime', Exec) {
-    def target = runtimeDir.get().asFile
+def linkedRuntime = tasks.register('linkedRuntime', Exec) {
+    def target = layout.buildDirectory.dir('linked-runtime').get().asFile
     outputs.dir(target)
     inputs.property('javaHome', javaHome)
     doFirst { target.deleteDir() } // jlink refuses to replace a folder
-    commandLine "${javaHome.get()}/bin/jlink", '--add-modules', 'java.base', '--strip-java-debug-attributes',
+    commandLine "${javaHome.get()}/bin/jlink", '--add-modules', 'java.base,java.desktop,jdk.accessibility', '--strip-java-debug-attributes',
             '--no-header-files', '--no-man-pages', '--output', target
+}
+
+// Files in place of links, which the archive would change after the Mac app is signed.
+def runtime = tasks.register('runtime', Sync) {
+    from(linkedRuntime)
+    into(layout.buildDirectory.dir('runtime'))
+    filesMatching('legal/**') { permissions { unix('644') } } // write-protected, so the next build couldn't replace them
+}
+
+def jars = tasks.register('jars', Sync) {
+    from(tasks.named('jar'), configurations.named('runtimeClasspath'))
+    into(layout.buildDirectory.dir('jars'))
+    // Without versions, so that a newer download unpacked over this one replaces them.
+    rename(/(.+)-[0-9][0-9.]*\.jar/, '$1.jar')
+}
+
+// The Mac takes no version below 1 from jpackage, so its Info.plist is our own.
+def macFiles = tasks.register('macFiles', Copy) {
+    from('src/mac')
+    into(layout.buildDirectory.dir('mac'))
+    expand(version: version)
+}
+
+/** The window as a program with its own icon. */
+def image = tasks.register('image', Exec) {
+    def target = layout.buildDirectory.dir('image').get().asFile
+    def icon = os.macOsX ? 'icns' : os.windows ? 'ico' : 'png'
+    inputs.files(runtime, jars, macFiles, "src/icons/tw-apkloader.${icon}")
+    outputs.dir(target)
+    doFirst { target.deleteDir() }
+    commandLine "${javaHome.get()}/bin/jpackage", '--type', 'app-image', '--name', 'tw-apkloader', '--dest', target,
+            '--input', layout.buildDirectory.dir('jars').get().asFile, '--main-jar', 'cli.jar',
+            '--main-class', application.mainClass.get(),
+            '--runtime-image', layout.buildDirectory.dir('runtime').get().asFile,
+            '--icon', file("src/icons/tw-apkloader.${icon}"),
+            '--app-version', os.macOsX ? '1.0' : version
+    if (os.macOsX) {
+        args '--resource-dir', layout.buildDirectory.dir('mac').get().asFile,
+                '--mac-package-identifier', 'io.github.wmehanna.twapkloader.builder',
+                '--java-options', '-Dapple.awt.application.appearance=system',
+                '--java-options', '-Dapple.awt.application.name=tw-apkloader'
+    }
 }
 
 tasks.register('bundle', Tar) {
     archiveFileName = "${bundleName}.tar.gz"
     destinationDirectory = layout.buildDirectory.dir('bundle')
     compression = Compression.GZIP
-    useFileSystemPermissions() // keeps the bundled Java runnable
+    useFileSystemPermissions() // keeps the programs runnable
     into('tw-apkloader') {
-        from('src/bundle') { filePermissions { unix('755') } }
-        from(rootProject.file('LICENSE')) // Java and apksig bring their own
-        into('lib') {
-            from(tasks.named('jar'), configurations.named('runtimeClasspath'))
-            // Without versions, so that a newer download unpacked over this one replaces them.
-            rename(/(.+)-[0-9][0-9.]*\.jar/, '$1.jar')
+        from(rootProject.file('LICENSE')) // Java, apksig and the font bring their own
+        from(os.windows ? 'src/bundle/windows' : 'src/bundle/unix') {
+            if (!os.windows) {
+                filePermissions { unix('755') }
+            }
         }
-        into('runtime') { from(runtime) }
+        from(image) {
+            // On Windows and Linux the program needs the files next to it, without another folder.
+            if (!os.macOsX) {
+                eachFile { it.relativePath = new RelativePath(true, ['tw-apkloader', *it.relativePath.segments.drop(2)] as String[]) }
+                includeEmptyDirs = false
+            }
+        }
     }
 }

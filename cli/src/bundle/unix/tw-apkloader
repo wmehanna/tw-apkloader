@@ -9,4 +9,6 @@ while [ -L "$file" ]; do
     esac
 done
 dir=$(cd "$(dirname "$file")" && pwd)
-exec "$dir/runtime/bin/java" -cp "$dir/lib/*" io.github.wmehanna.twapkloader.cli.Main "$@"
+program=$dir/tw-apkloader.app/Contents/MacOS/tw-apkloader
+[ -x "$program" ] || program=$dir/bin/tw-apkloader
+exec "$program" "$@"

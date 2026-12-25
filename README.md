@@ -23,7 +23,14 @@
   <a href="https://github.com/wmehanna/tw-apkloader/issues">Issues</a>
 </p>
 
-*Tiny Wings* for iPhone (version 2.5.1) running on Android phones and tablets. tw-apkloader is a command for your Mac, Windows or Linux computer: you give it your own copy of the game and it builds the Android app. Nothing of the game is in this repository.
+*Tiny Wings* for iPhone (version 2.5.1) running on Android phones and tablets. tw-apkloader is a small program for your Mac, Windows or Linux computer: you drop your own copy of the game into its window and it builds the Android app. Nothing of the game is in this repository.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
+    <img src="docs/images/window.png" width="640" alt="The tw-apkloader window: drop your Tiny Wings file here">
+  </picture>
+</p>
 
 **The app is a loader, not an emulator or a decompilation.** iPhones and most Android phones use the same kind of processor, so the game's own ARM64 code runs directly. The app loads that code into memory and provides Android versions of the Apple libraries it expects: graphics, sound, touch, text, saves and dialogs. Wine does something similar for Windows programs on Linux.
 
@@ -54,14 +61,14 @@ If you like the game, please buy it on the App Store.
 
 You need a computer, your `.ipa` file and a phone or tablet with Android 10 or newer. There is nothing else to install.
 
-**1. Download tw-apkloader.** Open a terminal and paste the lines for your computer.
+**1. Get tw-apkloader.** Open a terminal and paste the lines for your computer. The last one opens the window.
 
 Mac with an Apple chip (M1 or newer):
 
 ```sh
 curl -LO https://github.com/wmehanna/tw-apkloader/releases/latest/download/tw-apkloader-macos-arm64.tar.gz
 tar -xf tw-apkloader-macos-arm64.tar.gz
-cd tw-apkloader
+open tw-apkloader/tw-apkloader.app
 ```
 
 Linux (64-bit Intel or AMD):
@@ -69,7 +76,7 @@ Linux (64-bit Intel or AMD):
 ```sh
 curl -LO https://github.com/wmehanna/tw-apkloader/releases/latest/download/tw-apkloader-linux-x64.tar.gz
 tar -xf tw-apkloader-linux-x64.tar.gz
-cd tw-apkloader
+tw-apkloader/tw-apkloader
 ```
 
 Windows 10 or 11, in the Command Prompt:
@@ -77,28 +84,34 @@ Windows 10 or 11, in the Command Prompt:
 ```bat
 curl -LO https://github.com/wmehanna/tw-apkloader/releases/latest/download/tw-apkloader-windows-x64.tar.gz
 tar -xf tw-apkloader-windows-x64.tar.gz
-cd tw-apkloader
+tw-apkloader\tw-apkloader
 ```
 
 On another kind of computer, such as an Intel Mac, [build it from the code](#working-on-the-code).
 
-**2. Build the app.** On a Mac or Linux:
+Next time on a Mac or Windows, open the `tw-apkloader` folder and double-click `tw-apkloader`. On Linux, run the last line again.
+
+**2. Drop your `.ipa` file into the window.** After a few seconds there is a `tiny-wings.apk` next to it.
+
+**3. Put it on your phone.** Copy `tiny-wings.apk` to the phone, for example through your own cloud storage, and open it there. Android asks once if that app may install other apps. With `adb` set up, `adb install -r tiny-wings.apk` does the same over a cable.
+
+That's it. The game opens like any other app.
+
+**Without the window:** the same program is a command too. On a Mac or Linux:
 
 ```sh
+cd tw-apkloader
 ./tw-apkloader build "path/to/Tiny Wings.ipa"
 ```
 
 On Windows:
 
 ```bat
-tw-apkloader build "path\to\Tiny Wings.ipa"
+cd tw-apkloader
+bin\tw-apkloader build "path\to\Tiny Wings.ipa"
 ```
 
-After a few seconds there is a `tiny-wings.apk` in the folder. To write it somewhere else, add `-o "path/to/name.apk"`.
-
-**3. Put it on your phone.** Copy `tiny-wings.apk` to the phone, for example through your own cloud storage, and open it there. Android asks once if that app may install other apps. With `adb` set up, `adb install -r tiny-wings.apk` does the same over a cable.
-
-That's it. The game opens like any other app.
+It writes `tiny-wings.apk` to the current folder. To write it somewhere else, add `-o "path/to/name.apk"`.
 
 **Updating:** build again with the newer version and install the new APK over the old one. Your saves stay. This only works with the same signing key, which tw-apkloader creates the first time and keeps in the `.tw-apkloader` folder in your home folder. Copy that folder along if you switch computers.
 
@@ -108,9 +121,10 @@ Everything happens on your computer. The tool and the app never go online. The s
 
 | What you see | What to do |
 |---|---|
-| "This copy is encrypted by the App Store" | It is an App Store download, which can't be used here. See [Your copy of the game](#your-copy-of-the-game) |
+| "This copy is locked by the App Store" | It is an App Store download, which can't be used here. See [Your copy of the game](#your-copy-of-the-game) |
 | "This is not Tiny Wings" | tw-apkloader only works with Tiny Wings for iPhone, no other app or game |
-| "This is another version of Tiny Wings" | Only version 2.5.1 can be used, because the app was made for it |
+| "This is another version" | Only version 2.5.1 can be used, because the app was made for it |
+| The computer won't open tw-apkloader | That happens after a download with the browser, because the program is not registered with Apple or Microsoft. Use the lines from [step 1](#building-your-app) instead |
 | "App not installed" or "not compatible" | The app needs Android 10 or newer and a 64-bit ARM device |
 | "App not installed" when updating | The app on the phone was built with another signing key. Use the computer that built it, or copy its `.tw-apkloader` folder. Uninstalling the old app also works, but deletes your saves |
 | Play Protect warns about an unknown app | That is normal for apps from outside the Play Store, and you built this one yourself |
@@ -136,7 +150,7 @@ This builds everything and leaves `tiny-wings.apk` in the project folder. `./gra
 | [src/libc_wrapper/](src/libc_wrapper) | Translates between Apple's and Android's C libraries |
 | [src/port/](src/port) | What Tiny Wings needs: graphics, audio, files, app lifecycle |
 | [app/](app) | The Android app, still without a game |
-| [cli/](cli) | The command that adds the game to the app and signs it |
+| [cli/](cli) | The window and the command that add the game to the app and sign it |
 | [core/](core) | Checks and unpacks the `.ipa`, used by both |
 
 ## Design decisions
@@ -153,6 +167,6 @@ This builds everything and leaves `tiny-wings.apk` in the project folder. `./gra
 
 ## License and credits
 
-[MIT License](LICENSE). The downloads also contain Google's apksig (Apache License 2.0) and a small Java runtime (GPL with the Classpath Exception). The loader and runtime started from [OH2Recomp](https://github.com/HanVian-06/OH2Recomp) (MIT), which does the same job for another game.
+[MIT License](LICENSE). The downloads also contain Google's apksig (Apache License 2.0) and a small Java runtime (GPL with the Classpath Exception) and the font Bricolage Grotesque (SIL Open Font License). The loader and runtime started from [OH2Recomp](https://github.com/HanVian-06/OH2Recomp) (MIT), which does the same job for another game.
 
 Tiny Wings was made by Andreas Illiger, who owns the game and its name. This project is not affiliated with or endorsed by Andreas Illiger or Apple, contains no game code or assets, and does not help to obtain them.
