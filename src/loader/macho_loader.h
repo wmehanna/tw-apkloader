@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <sys/types.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,10 +19,7 @@ typedef struct {
     uint64_t vmsize;
     uint64_t fileoff;
     uint64_t filesize;
-    uint32_t maxprot;
     uint32_t initprot;
-    uint32_t nsects;
-    uint32_t flags;
     void    *mapped_addr;
 } MachOSegment;
 
@@ -32,11 +28,7 @@ typedef struct {
     char     segname[17];
     uint64_t addr;
     uint64_t size;
-    uint32_t offset;
-    uint32_t align;
     uint32_t flags;
-    uint32_t reserved1;
-    uint32_t reserved2;
     void    *mapped_addr;
 } MachOSection;
 
@@ -54,25 +46,11 @@ typedef struct {
 } MachODyldInfo;
 
 typedef struct {
-    char          path[512];
-    int           fd;
-    off_t         base_file_offset;
-    size_t        file_size;
     void         *base_addr;
-    uint64_t      preferred_base;
     intptr_t      slide;
     size_t        mapped_span;
 
-    uint32_t      ncmds;
-    uint32_t      sizeofcmds;
-    uint32_t      header_flags;
-
-    bool          has_encryption_info;
-    uint32_t      cryptoff;
-    uint32_t      cryptsize;
     uint32_t      cryptid;
-
-    uint32_t      tpidrro_el0_reads;
 
     uint32_t      num_segments;
     MachOSegment  segments[OH2_MAX_SEGMENTS];
@@ -90,18 +68,9 @@ typedef struct {
     uint32_t      chained_fixups_size;
     const uint8_t *linkedit_file_base;
 
-    uint32_t      symoff;
-    uint32_t      nsyms;
-    uint32_t      stroff;
-    uint32_t      strsize;
-    uint32_t      indirectsymoff;
-    uint32_t      nindirectsyms;
-
     void        **mod_init_funcs;
     uint32_t      mod_init_count;
     uint32_t      mod_init_executed;
-    uint32_t      current_mod_init_idx;
-    void         *current_mod_init_fn;
 
     uint64_t      entry_offset;
     void         *entry_point;
@@ -127,7 +96,6 @@ typedef struct {
 
 /* Loader */
 int   macho_load(const char *path, MachOImage *out_img);
-int   macho_load_at_offset(const char *path, off_t base_file_offset, size_t image_size, MachOImage *out_img);
 void *macho_lookup_export(const MachOImage *img, const char *sym_name);
 int   macho_run_initializers(MachOImage *img, int argc, char **argv, char **envp, char **apple);
 int   macho_call_main(MachOImage *img, int argc, char **argv, char **envp, char **apple);
@@ -192,9 +160,6 @@ size_t      oh2_objc_dict_count(const void *dict);
 void       *oh2_objc_data_create(const void *bytes, size_t len);
 const void *oh2_objc_data_bytes(const void *data);
 size_t      oh2_objc_data_length(const void *data);
-
-typedef int  (*oh2_open_handler_t)(const char *path, int d_flags, char *darwin_sp);
-void         oh2_variadic_set_open_handler(oh2_open_handler_t fn);
 
 /* Logging */
 void oh2_log_info(const char *fmt, ...);

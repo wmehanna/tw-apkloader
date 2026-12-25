@@ -55,6 +55,9 @@ public final class GameCopy implements AutoCloseable {
 
     /** Fails unless the program inside can run. */
     public static GameCopy open(File ipa) throws IOException {
+        if (ipa.isDirectory()) {
+            throw new UnusableCopyException(Reason.NOT_IPA);
+        }
         ZipFile zip;
         try {
             zip = new ZipFile(ipa);

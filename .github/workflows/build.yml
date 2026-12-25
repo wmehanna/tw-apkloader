@@ -66,15 +66,39 @@ jobs:
         run: |
           tar -xf download.tar.gz || exit /b 1
           cd tw-apkloader || exit /b 1
-          call tw-apkloader build "..\Tiny Wings.ipa" -o "..\my game.apk" || exit /b 1
+          call bin\tw-apkloader build "..\Tiny Wings.ipa" -o "..\my game.apk" || exit /b 1
       - name: Check the result
         shell: bash
         run: |
           cd "a new folder"
           "$ANDROID_HOME"/build-tools/36.0.0/zipalign* -c -P 16 4 "my game.apk"
           # Versions in the names would leave old files behind after an update.
-          if ls tw-apkloader/lib | grep '[0-9]\.jar'; then exit 1; fi
+          if find tw-apkloader -name '*[0-9].jar' | grep .; then exit 1; fi
           test -s tw-apkloader/LICENSE
+      - name: Prepare a screen
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb openbox
+          Xvfb :9 -screen 0 1280x1024x24 &
+          echo "DISPLAY=:9" >> "$GITHUB_ENV"
+          sleep 2
+          DISPLAY=:9 openbox &
+      - name: Drop the game into the window
+        shell: bash
+        run: |
+          case $RUNNER_OS in
+            macOS) codesign --verify --deep --strict "a new folder/tw-apkloader/tw-apkloader.app"
+                   open "a new folder/tw-apkloader/tw-apkloader.app" ;;
+            Windows) "a new folder/tw-apkloader/tw-apkloader.exe" & ;;
+            Linux) "a new folder/tw-apkloader/tw-apkloader" & ;;
+          esac
+          sleep 6
+          java .github/window-check/DropFile.java "a new folder/Tiny Wings.ipa" pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: window-${{ matrix.bundle }}
+          path: pictures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tw-apkloader-${{ matrix.bundle }}

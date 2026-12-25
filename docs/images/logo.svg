@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="tw-apkloader">
-  <rect width="108" height="108" rx="24" fill="#263238"/>
-  <path fill="#80CBC4" d="M50,24h8v34l12,-12l6,6l-22,22l-22,-22l6,-6l12,12z"/>
-  <path fill="#ECEFF1" d="M30,80h48v7h-48z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" role="img" aria-label="tw-apkloader">
+  <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4552FF"/><stop offset="1" stop-color="#2B37EE"/></linearGradient></defs>
+  <rect y="7" width="104" height="97" rx="26" fill="#141A94"/>
+  <rect width="104" height="98" rx="26" fill="url(#face)"/>
+  <path fill="#fff" d="M33.3 21a4 4 0 0 1 4-4h20l13.400 10.500v29h-37.400z"/>
+  <rect x="18.700" y="53.500" width="66.600" height="10.400" rx="5.200" fill="#0B0F63"/>
 </svg>

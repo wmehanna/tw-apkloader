@@ -4,7 +4,7 @@ Bug reports and pull requests are welcome.
 
 ## The one firm rule
 
-No game files, ever: no `.ipa`, program, art, music or icon, no screenshots of the game in the repository, and no links to copies or to tools that remove copy protection. Issues and pull requests that contain any of these will be closed.
+No game files, ever: no `.ipa`, program, art, music or icon. That includes screenshots of the game and links to copies or to tools that remove copy protection. Issues and pull requests that contain any of these will be closed.
 
 ## Reporting a bug
 
@@ -38,8 +38,8 @@ adb logcat -s TW_TEST          # then start the app
 
 It should end with `0 failed`. If you fix a bug there, add a check for it in `src/port/tw_selftest.cpp`.
 
-Keep pull requests to one topic, and use commit subjects like `fix: keep the music playing after an alert`.
+Keep pull requests to one topic and use commit subjects like `fix: keep the music playing after an alert`.
 
 ## Making a release
 
-Raise `version` in `gradle.properties` and `versionCode` in `app/build.gradle`, and describe the changes in `CHANGELOG.md`. After the merge, run the Build workflow on `main` and attach its three `.tar.gz` files to the release. No signing key is needed, because each player's own key signs the app.
+Raise `version` in `gradle.properties` and `versionCode` in `app/build.gradle`. Then describe the changes in `CHANGELOG.md`. After the merge, run the Build workflow on `main` and attach its three `.tar.gz` files to the release. No signing key is needed, because each player's own key signs the app.

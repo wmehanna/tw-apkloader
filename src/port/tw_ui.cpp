@@ -8,7 +8,6 @@
 
 #include <android/log.h>
 #include <algorithm>
-#include <cstring>
 #include <ctime>
 #include <string>
 #include <unordered_map>
@@ -276,7 +275,7 @@ void view_remove(void *self, const char *sel) {
 
 /* ---------------------------------------------------------------- touches */
 
-struct Touch {   /* layout shared with touch_bridge.cpp */
+struct Touch {   /* same layout as UITouchPayload in touch_classes.cpp */
     void *isa;
     double x, y, prev_x, prev_y, timestamp, force;
     uint64_t phase, tap_count;
@@ -465,7 +464,6 @@ extern "C" void tw_ui_configure(const TwConfig *c, uint32_t w, uint32_t h) {
     g_scale = !g_tablet && h >= 1078 ? 3.0 : 2.0;
     g_insets = {c->inset_top / g_scale, c->inset_left / g_scale, c->inset_bottom / g_scale, c->inset_right / g_scale};
     oh2_ui_set_screen_dimensions(w, h, g_scale);
-    oh2_ui_set_physical_dimensions(w, h);
     LOGI("%ux%u at %.0fx, %s layout, insets l=%.0f r=%.0f", w, h, g_scale, g_tablet ? "tablet" : "phone", g_insets.left, g_insets.right);
 }
 

@@ -1,20 +1,15 @@
 #include "macho_loader.h"
 
-#include <ctype.h>
 #include <cxxabi.h>
 #include <dlfcn.h>
 #include <math.h>
 #include <net/if.h>
-#include <netdb.h>
-#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <sys/time.h>
 #include <time.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
@@ -27,22 +22,10 @@
 
 /* External assembly & C variadic entry points (variadic_trampolines.S / variadic_wrappers.c) */
 extern "C" {
-void darwin_printf(void);
-void darwin_fprintf(void);
-void darwin_sprintf(void);
-void darwin_snprintf(void);
-void darwin_sprintf_chk(void);
-void darwin_snprintf_chk(void);
 void darwin_sscanf(void);
-void darwin_NSLog(void);
-void darwin_open(void);
 void darwin_fcntl(void);
-void darwin_ioctl(void);
-void darwin_syscall(void);
 int  darwin_vsnprintf_objc(char *out, size_t out_sz, const char *fmt, char *darwin_sp);
 
-void darwin_objc_msgSend(void);
-void darwin_objc_msgSendSuper2(void);
 void darwin_objc_stringWithFormat(void);
 void darwin_objc_appendFormat(void);
 
@@ -52,7 +35,6 @@ int  __gxx_personality_v0(int version, int actions, uint64_t exception_class,
                           void *exception_object, void *context);
 extern void *_ZTVN10__cxxabiv117__class_type_infoE;
 extern void *_ZTVN10__cxxabiv120__si_class_type_infoE;
-extern void *_ZTVN10__cxxabiv121__vmi_class_type_infoE;
 }
 
 /* ---- Objective-C and CFString memory layouts ---- */
@@ -120,13 +102,6 @@ struct DarwinCFString {
 
 static_assert(sizeof(DarwinCFString) == 32, "DarwinCFString must be 32 bytes");
 
-struct CGRect64 {
-    double x;
-    double y;
-    double width;
-    double height;
-};
-
 /*
  * Stored just before every heap object, so it can never overlap the instance
  * variables of a class the game defines.
@@ -141,20 +116,9 @@ struct alignas(16) DarwinObjCPrefix {
     uint32_t    magic;
     int32_t     refcount;
     uint32_t    alloc_size;
-    int32_t     tag;
-    CGRect64    frame;
-    void       *delegate;
-    void       *window;
-    void       *root_vc;
-    void       *layer;
-    void       *target;
-    const char *selector_name;
-    void       *user_info;
     std::string *cpp_str;
     std::vector<void *> *cpp_array;
     std::unordered_map<std::string, void *> *cpp_dict;
-    int64_t     num_i64;
-    double      num_f64;
     void      (*custom_dealloc)(void *obj);
     uint64_t    obj_flags;
 };
@@ -176,29 +140,7 @@ uint64_t __dispatch_main_q[8]  = {1, 0, 0, 0, 0, 0, 0, 0};
 uint8_t  _in6addr_any[16]      = {0};
 uint8_t  _in6addr_loopback[16] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1};
 
-/* Darwin _RuneLocale (4,224 bytes): __runetype[256] at +0x3c, __maplower at +0x43c, __mapupper at +0x83c */
-struct DarwinRuneLocale {
-    char     __magic[8];
-    char     __encoding[32];
-    void    *__sgetrune;
-    void    *__sputrune;
-    int32_t  __invalid_rune;
-    uint32_t __runetype[256];
-    int32_t  __maplower[256];
-    int32_t  __mapupper[256];
-    uint8_t  __extra[1088];
-};
-static_assert(offsetof(DarwinRuneLocale, __runetype) == 0x3c, "__runetype must be at +0x3c");
-static_assert(offsetof(DarwinRuneLocale, __maplower) == 0x43c, "__maplower must be at +0x43c");
-static_assert(offsetof(DarwinRuneLocale, __mapupper) == 0x83c, "__mapupper must be at +0x83c");
-DarwinRuneLocale __DefaultRuneLocale;
-
 uint64_t ___stack_chk_guard                = 0x595e9fbd94fda766ULL;
-FILE    *___stdinp                         = NULL;
-FILE    *___stdoutp                        = NULL;
-FILE    *___stderrp                        = NULL;
-void    *___NSDictionary0__                = NULL;
-void    *kCFAllocatorNull                  = (void *)0x1;
 
 #define DEFINE_EXT_OBJC_CLASS(cls, sup) \
     DarwinClassRO   _OBJC_RO_META_$_##cls; \
@@ -322,7 +264,6 @@ static DarwinObjCPrefix *get_heap_prefix(const void *obj) {
     if (__builtin_expect(v >= mbase && v < mend, 0)) {
         return nullptr; /* Inside static Mach-O segments */
     }
-    /* Check if obj is one of our static external class/metaclass/cfstring globals */
     DarwinObjCPrefix *pfx = ((DarwinObjCPrefix *)const_cast<void *>(obj)) - 1;
     if (__builtin_expect(pfx->magic == OH2_OBJC_HEAP_MAGIC, 1)) {
         return pfx;
@@ -537,30 +478,6 @@ extern "C" void *darwin_objc_lookup_super2_imp(void *sup_raw, const char *sel) {
 
 namespace {
 
-/* Darwin ARM64 144-byte struct stat */
-struct DarwinStat64 {
-    int32_t         st_dev;
-    uint16_t        st_mode;
-    uint16_t        st_nlink;
-    uint64_t        st_ino;
-    uint32_t        st_uid;
-    uint32_t        st_gid;
-    int32_t         st_rdev;
-    int32_t         __pad0;
-    struct timespec st_atimespec;
-    struct timespec st_mtimespec;
-    struct timespec st_ctimespec;
-    struct timespec st_birthtimespec;
-    int64_t         st_size;
-    int64_t         st_blocks;
-    int32_t         st_blksize;
-    uint32_t        st_flags;
-    uint32_t        st_gen;
-    int32_t         st_lspare;
-    int64_t         st_qspare[2];
-};
-static_assert(sizeof(DarwinStat64) == 144, "DarwinStat64 must be 144 bytes");
-
 static void darwin_bzero(void *s, size_t n) {
     memset(s, 0, n);
 }
@@ -572,7 +489,6 @@ static void darwin_memset_pattern16(void *b, const void *pattern16, size_t len) 
     }
 }
 
-struct DoublePair { double s; double c; };
 struct FloatPair  { float s; float c; };
 
 static FloatPair darwin_sincosf_stret(float x) {
@@ -616,11 +532,6 @@ static uint64_t darwin_mach_absolute_time(void) {
     return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 
-struct DarwinMachTimebaseInfo {
-    uint32_t numer;
-    uint32_t denom;
-};
-
 static double darwin_CACurrentMediaTime(void) {
     uint64_t freq = get_arm64_cntfrq();
     if (freq > 0) {
@@ -628,24 +539,6 @@ static double darwin_CACurrentMediaTime(void) {
     }
     return (double)darwin_mach_absolute_time() * 1e-9;
 }
-
-/* Blocks & Grand Central Dispatch M1 implementation */
-struct DarwinBlockLiteral {
-    void    *isa;
-    int32_t  flags;
-    int32_t  reserved;
-    void   (*invoke)(void *, ...);
-    struct {
-        uintptr_t reserved;
-        uintptr_t size;
-    } *descriptor;
-};
-
-struct DarwinDispatchSema {
-    pthread_mutex_t mtx;
-    pthread_cond_t  cv;
-    long            count;
-};
 
 static bool darwin_availability_version_check(uint32_t count, const void *versions) {
     (void)count;
@@ -676,38 +569,6 @@ namespace {
 
 static void darwin_CFRelease(const void *cf) {
     oh2_objc_release_object(const_cast<void *>(cf));
-}
-
-static uint64_t darwin_CFGetTypeID(const void *cf) {
-    (void)cf;
-    return 7ULL; /* CFString type ID */
-}
-
-static uint64_t darwin_CFStringGetTypeID(void) {
-    return 7ULL;
-}
-
-static void *darwin_CFStringCreateWithCStringNoCopy(void *alloc,
-                                                    const char *cStr,
-                                                    uint32_t encoding,
-                                                    void *contentsDeallocator) {
-    (void)alloc;
-    (void)encoding;
-    (void)contentsDeallocator;
-    return create_darwin_cfstring_cstr(cStr);
-}
-
-static uint8_t darwin_CFStringGetCString(const void *theString,
-                                         char *buffer,
-                                         int64_t bufferSize,
-                                         uint32_t encoding) {
-    (void)encoding;
-    if (!theString || !buffer || bufferSize <= 0) return 0;
-    char scratch[512];
-    const char *s = darwin_cfstring_utf8(theString, scratch, sizeof(scratch));
-    if (!s) return 0;
-    snprintf(buffer, (size_t)bufferSize, "%s", s);
-    return 1;
 }
 
 static void *darwin_objc_retain(void *obj);
@@ -776,20 +637,6 @@ static const void *darwin_CFDictionaryGetValue(const void *theDict, const void *
     auto it = pfx->cpp_dict->find(k);
     return (it != pfx->cpp_dict->end()) ? it->second : nullptr;
 }
-
-static void *darwin_CFPropertyListCreateWithData(void *alloc, const void *data, uint64_t opts, uint64_t *fmt, void **err) {
-    (void)alloc; (void)data; (void)opts; (void)fmt;
-    if (err) *err = nullptr;
-    void *dict = alloc_objc_instance(&_OBJC_CLASS_$_NSMutableDictionary);
-    DarwinObjCPrefix *pfx = get_heap_prefix(dict);
-    pfx->cpp_dict = new std::unordered_map<std::string, void *>();
-    (*pfx->cpp_dict)["ProductVersion"] = create_darwin_cfstring_cstr("13.4");
-    return dict;
-}
-
-struct DarwinCFUUIDBytes {
-    uint8_t bytes[16];
-};
 
 static void *darwin_objc_alloc(DarwinObjCClass *cls) {
     return alloc_objc_instance(cls);
@@ -1072,20 +919,8 @@ static void *imp_nsbundle_mainBundle(DarwinObjCClass *cls, const char *sel) {
     }
     return g_main_bundle;
 }
-static void *imp_nsbundle_bundlePath(void *self, const char *sel) {
-    (void)self; (void)sel;
-    return create_darwin_cfstring_cstr(g_bundle_root.c_str());
-}
-static void *imp_nsbundle_resourcePath(void *self, const char *sel) {
-    (void)self; (void)sel;
-    return create_darwin_cfstring_cstr(g_bundle_root.c_str());
-}
-struct DarwinOSVersion {
-    int64_t major;
-    int64_t minor;
-    int64_t patch;
-};
-/* NSNotificationCenter & UNUserNotificationCenter & AVAudioSession & NSFileManager & NSUserDefaults */
+
+/* NSNotificationCenter and NSFileManager */
 static void *imp_nsnotif_defaultCenter(DarwinObjCClass *cls, const char *sel) {
     (void)cls; (void)sel;
     if (!g_notif_center) { g_notif_center = alloc_objc_instance(&_OBJC_CLASS_$_NSNotificationCenter); oh2_objc_mark_immortal(g_notif_center); }
@@ -1183,31 +1018,6 @@ static void *darwin_NSStringFromClass(DarwinObjCClass *cls) {
 namespace {
 
 static std::unordered_map<std::string, void *> g_symbol_table;
-
-static void init_rune_locale(void) {
-    memset(&__DefaultRuneLocale, 0, sizeof(__DefaultRuneLocale));
-    memcpy(__DefaultRuneLocale.__magic, "RuneMagi", 8);
-    snprintf(__DefaultRuneLocale.__encoding, sizeof(__DefaultRuneLocale.__encoding), "NONE");
-    __DefaultRuneLocale.__invalid_rune = -3;
-
-    for (int c = 0; c < 256; ++c) {
-        uint32_t f = 0;
-        if (c < 128) {
-            if (iscntrl(c))  f |= 0x00000200U; /* _CTYPE_C */
-            if (isspace(c))  f |= 0x00004000U; /* _CTYPE_S */
-            if (isblank(c))  f |= 0x00020000U; /* _CTYPE_B */
-            if (isdigit(c))  f |= 0x00000400U | 0x00010000U | 0x00000800U | 0x00040000U; /* D|X|G|R */
-            if (isupper(c))  f |= 0x00008000U | 0x00000100U | 0x00000800U | 0x00040000U; /* U|A|G|R */
-            if (islower(c))  f |= 0x00001000U | 0x00000100U | 0x00000800U | 0x00040000U; /* L|A|G|R */
-            if (isxdigit(c)) f |= 0x00010000U; /* _CTYPE_X */
-            if (ispunct(c))  f |= 0x00002000U | 0x00000800U | 0x00040000U; /* P|G|R */
-            if (isprint(c))  f |= 0x00040000U; /* _CTYPE_R */
-        }
-        __DefaultRuneLocale.__runetype[c] = f;
-        __DefaultRuneLocale.__maplower[c] = (c >= 'A' && c <= 'Z') ? (c + 32) : c;
-        __DefaultRuneLocale.__mapupper[c] = (c >= 'a' && c <= 'z') ? (c - 32) : c;
-    }
-}
 
 static void init_external_objc_classes(void) {
 #define INIT_EXT_CLASS_STRUCT(cls, sup) \
@@ -1338,10 +1148,8 @@ static void init_external_objc_classes(void) {
 
     /* Register NSBundle methods */
     register_class_method(&_OBJC_CLASS_$_NSBundle, "mainBundle", (void *)&imp_nsbundle_mainBundle);
-    register_instance_method(&_OBJC_CLASS_$_NSBundle, "bundlePath", (void *)&imp_nsbundle_bundlePath);
-    register_instance_method(&_OBJC_CLASS_$_NSBundle, "resourcePath", (void *)&imp_nsbundle_resourcePath);
 
-    /* Register NSProcessInfo, NSNotificationCenter, UNUserNotificationCenter, AVAudioSession, NSTimer, NSThread */
+    /* Register NSNotificationCenter and NSFileManager */
     register_class_method(&_OBJC_CLASS_$_NSNotificationCenter, "defaultCenter", (void *)&imp_nsnotif_defaultCenter);
     register_class_method(&_OBJC_CLASS_$_NSFileManager, "defaultManager", (void *)&imp_nsfilemanager_defaultManager);
 
@@ -1356,8 +1164,6 @@ static void init_external_objc_classes(void) {
     register_instance_method(&_OBJC_CLASS_$_NSDictionary, "objectForKey:", (void *)&imp_nsdict_objectForKey);
     register_instance_method(&_OBJC_CLASS_$_NSMutableDictionary, "setObject:forKey:", (void *)&imp_nsmutabledict_setObjectForKey);
 
-    ___NSDictionary0__ = imp_nsdict_dictionary(&_OBJC_CLASS_$_NSDictionary, "dictionary");
-    oh2_objc_mark_immortal(___NSDictionary0__);
 }
 
 } // namespace
@@ -1365,12 +1171,6 @@ static void init_external_objc_classes(void) {
 extern "C" void oh2_symbol_resolver_init(MachOImage *img) {
     (void)img;
     if (!g_symbol_table.empty()) return;
-
-    ___stdinp  = stdin;
-    ___stdoutp = stdout;
-    ___stderrp = stderr;
-
-    init_rune_locale();
 
     init_external_objc_classes();
 
@@ -1383,7 +1183,6 @@ extern "C" void oh2_symbol_resolver_init(MachOImage *img) {
     g_symbol_table["_in6addr_loopback"]                 = (void *)&_in6addr_loopback;
 
     g_symbol_table["___stack_chk_guard"]              = (void *)&___stack_chk_guard;
-    g_symbol_table["_kCFAllocatorNull"]               = (void *)&kCFAllocatorNull;
 
     g_symbol_table["__ZSt9terminatev"]                   = (void *)&std::terminate;
     g_symbol_table["__ZTVN10__cxxabiv117__class_type_infoE"]    = (void *)&_ZTVN10__cxxabiv117__class_type_infoE;
@@ -1400,15 +1199,8 @@ extern "C" void oh2_symbol_resolver_init(MachOImage *img) {
     g_symbol_table["_objc_setProperty_nonatomic"]    = (void *)&darwin_objc_setProperty_nonatomic;
     g_symbol_table["_objc_setProperty_nonatomic_copy"]= (void *)&darwin_objc_setProperty_nonatomic_copy;
 
-    g_symbol_table["_CFDataCreateWithBytesNoCopy"]    = (void *)&darwin_CFDataCreateWithBytesNoCopy;
     g_symbol_table["_CFDictionaryGetValue"]           = (void *)&darwin_CFDictionaryGetValue;
     g_symbol_table["_CFRelease"]                      = (void *)&darwin_CFRelease;
-    g_symbol_table["_CFStringCreateWithCStringNoCopy"]= (void *)&darwin_CFStringCreateWithCStringNoCopy;
-    g_symbol_table["_CFStringGetCString"]             = (void *)&darwin_CFStringGetCString;
-    g_symbol_table["_CFGetTypeID"]                    = (void *)&darwin_CFGetTypeID;
-    g_symbol_table["_CFStringGetTypeID"]              = (void *)&darwin_CFStringGetTypeID;
-    g_symbol_table["_CFPropertyListCreateWithData"]   = (void *)&darwin_CFPropertyListCreateWithData;
-    g_symbol_table["_CFPropertyListCreateFromXMLData"]= (void *)&darwin_CFPropertyListCreateWithData;
 
     g_symbol_table["_NSStringFromClass"]                     = (void *)&darwin_NSStringFromClass;
     g_symbol_table["_CACurrentMediaTime"]                    = (void *)&darwin_CACurrentMediaTime;
@@ -1423,40 +1215,22 @@ extern "C" void oh2_symbol_resolver_init(MachOImage *img) {
 
     g_symbol_table["_acosf"]       = (void *)&acosf;
     g_symbol_table["_atan2f"]      = (void *)&atan2f;
-    g_symbol_table["_bind"]        = (void *)&bind;
     g_symbol_table["_bzero"]       = (void *)&darwin_bzero;
     g_symbol_table["_calloc"]      = (void *)&calloc;
-    g_symbol_table["_close"]       = (void *)&close;
-    g_symbol_table["_connect"]     = (void *)&connect;
     g_symbol_table["_cosf"]        = (void *)&cosf;
     g_symbol_table["_exp2"]        = (void *)static_cast<double(*)(double)>(&exp2);
     g_symbol_table["_exp2f"]       = (void *)&exp2f;
     g_symbol_table["_expf"]        = (void *)&expf;
-    g_symbol_table["_fclose"]      = (void *)&fclose;
-    g_symbol_table["_fopen"]       = (void *)&fopen;
-    g_symbol_table["_fread"]       = (void *)&fread;
     g_symbol_table["_free"]        = (void *)&free;
-    g_symbol_table["_freeaddrinfo"]= (void *)&freeaddrinfo;
-    g_symbol_table["_fseek"]       = (void *)&fseek;
     g_symbol_table["_ftell"]       = (void *)&ftell;
-    g_symbol_table["_getaddrinfo"] = (void *)&getaddrinfo;
-    g_symbol_table["_getpeername"] = (void *)&getpeername;
-    g_symbol_table["_getsockname"] = (void *)&getsockname;
     g_symbol_table["_gettimeofday"]= (void *)&gettimeofday;
     g_symbol_table["_if_nametoindex"]= (void *)&if_nametoindex;
-    g_symbol_table["_malloc"]      = (void *)&malloc;
     g_symbol_table["_memcpy"]      = (void *)&memcpy;
     g_symbol_table["_memset_pattern16"] = (void *)&darwin_memset_pattern16;
-    g_symbol_table["_pause"]       = (void *)&pause;
     g_symbol_table["_powf"]        = (void *)&powf;
     g_symbol_table["_realloc"]     = (void *)&realloc;
-    g_symbol_table["_recvfrom"]    = (void *)&recvfrom;
     g_symbol_table["_rewind"]      = (void *)&rewind;
-    g_symbol_table["_sendto"]      = (void *)&sendto;
-    g_symbol_table["_setsockopt"]  = (void *)&setsockopt;
     g_symbol_table["_sinf"]        = (void *)&sinf;
-    g_symbol_table["_socket"]      = (void *)&socket;
-    g_symbol_table["_srand"]       = (void *)&srand;
     g_symbol_table["_strcmp"]      = (void *)&strcmp;
     g_symbol_table["_strerror"]    = (void *)&strerror;
     g_symbol_table["_strlen"]      = (void *)&strlen;
@@ -1970,7 +1744,7 @@ extern "C" void oh2_objc_release_object(void *obj) {
                 typedef void (*dealloc_imp_t)(void *, const char *);
                 ((dealloc_imp_t)imp)(obj, s_dealloc_sel);
             }
-            /* Run ARC/C++ .cxx_destruct up the class hierarchy (releases strong ivars like NSCondition) */
+            /* Run ARC/C++ .cxx_destruct up the class hierarchy */
             uintptr_t raw_isa = *(uintptr_t *)obj;
             if ((raw_isa & 1ULL) != 0) raw_isa &= 0x0000000ffffffff8ULL;
             const DarwinObjCClass *cur = (const DarwinObjCClass *)raw_isa;

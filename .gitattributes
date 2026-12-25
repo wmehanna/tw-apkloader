@@ -2,3 +2,6 @@
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+*.icns binary
+*.ico binary
+*.ttf binary

@@ -7,7 +7,6 @@
 
 #include <android/log.h>
 #include <cmath>
-#include <cstring>
 #include <string>
 #include <unistd.h>
 

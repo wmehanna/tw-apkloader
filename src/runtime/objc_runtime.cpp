@@ -1,6 +1,6 @@
 /*
  * objc_runtime.cpp: Objective-C dispatch, ARC/autoreleasepool,
- * @synchronized, Apple Blocks (_Block_copy/release), and GCD libdispatch stubs.
+ * @synchronized, blocks and Grand Central Dispatch queues.
  */
 
 #include "oh2_runtime.h"
@@ -20,11 +20,10 @@
 extern "C" {
 void oh2_objc_msgSend(void);
 void oh2_objc_msgSendSuper2(void);
-void oh2_objc_msgSend_stret(void);
 }
 
 /* ============================================================================
- * 1. Real @synchronized recursive per-object lock table
+ * 1. @synchronized recursive per-object lock table
  * ============================================================================ */
 namespace {
 
@@ -62,7 +61,6 @@ static thread_local FastArpState tl_arp = {nullptr, 0, 0, 0};
  * 3. Blocks (_Block_copy / _Block_release)
  * ============================================================================ */
 enum {
-    OH2_BLOCK_DEALLOCATING     = 0x0001,
     OH2_BLOCK_REFCOUNT_MASK    = 0xfffe,
     OH2_BLOCK_NEEDS_FREE       = (1 << 24),
     OH2_BLOCK_HAS_COPY_DISPOSE = (1 << 25),
@@ -106,9 +104,9 @@ struct DarwinBlockByrefKeepDispose {
 };
 
 /* ============================================================================
- * 4. Grand Central Dispatch (libdispatch) main & global queues + semaphores
+ * 4. Grand Central Dispatch (libdispatch): main and global queues
  * ============================================================================ */
-static uint8_t g_m2_main_queue_obj[64]   = {1};
+static uint8_t g_main_queue_obj[64]   = {1};
 static std::mutex g_main_q_mutex;
 static std::deque<DarwinBlockLayout *> g_main_q_blocks;
 
@@ -133,12 +131,6 @@ struct DelayedBlock {
 static thread_local WorkQueue *tl_queue = nullptr;
 static WorkQueue g_main_queue_state;   /* only its specifics are used */
 static std::vector<DelayedBlock> g_delayed;
-
-struct DarwinDispatchSemaM2 {
-    pthread_mutex_t mtx;
-    pthread_cond_t  cv;
-    long            count;
-};
 
 } // namespace
 
@@ -362,7 +354,7 @@ static void run_owned_block(DarwinBlockLayout *b) {
 
 static bool is_main_queue(const void *queue) {
     static void *main_q_sym = darwin_resolve_symbol(nullptr, "__dispatch_main_q");
-    return queue == g_m2_main_queue_obj || queue == main_q_sym;
+    return queue == g_main_queue_obj || queue == main_q_sym;
 }
 
 /* Runs everything queued so far; caller holds q->exec. */
@@ -557,7 +549,7 @@ static void *arc_storeWeak(void **slot, void *obj) { return oh2_objc_weak_store(
 static void arc_destroyWeak(void **slot) { oh2_objc_weak_store(slot, nullptr, 1); }
 static void *arc_loadWeak(void **slot) { return oh2_objc_autorelease(oh2_objc_weak_load_retained(slot)); }
 
-void oh2_m2_register_objc_runtime(void) {
+void oh2_register_objc_runtime(void) {
     oh2_symbol_register_override("_objc_autoreleaseReturnValue",             (void *)&oh2_objc_autorelease);
     oh2_symbol_register_override("_objc_retainAutoreleasedReturnValue",      (void *)&oh2_objc_retain);
     oh2_symbol_register_override("_objc_unsafeClaimAutoreleasedReturnValue", (void *)&arc_unsafeClaim);

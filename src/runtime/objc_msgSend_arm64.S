@@ -104,12 +104,6 @@ oh2_objc_msgSendSuper2:
     br  x16
 .size oh2_objc_msgSendSuper2, . - oh2_objc_msgSendSuper2
 
-.global oh2_objc_msgSend_stret
-.type oh2_objc_msgSend_stret, %function
-oh2_objc_msgSend_stret:
-    b oh2_objc_msgSend
-.size oh2_objc_msgSend_stret, . - oh2_objc_msgSend_stret
-
 .Loh2_nil_recv:
     mov  x0, #0
     mov  x1, #0
@@ -120,4 +114,3 @@ oh2_objc_msgSend_stret:
     movi v2.2d, #0
     movi v3.2d, #0
     ret
-

@@ -86,7 +86,7 @@ static void emit_cfa_offset(std::vector<uint8_t> &insns, uint8_t reg, uint32_t f
 extern "C" int oh2_unwind_register(MachOImage *img) {
     if (!img) return -1;
 
-    /* 1. Register the 19 existing FDEs in __TEXT,__eh_frame individually via __register_frame */
+    /* 1. Register the FDEs already in __TEXT,__eh_frame, one by one */
     const MachOSection *eh_sec = macho_find_section(img, "__TEXT", "__eh_frame");
     uint32_t eh_fdes = 0;
     if (eh_sec && eh_sec->mapped_addr && eh_sec->size >= 8) {
@@ -110,7 +110,7 @@ extern "C" int oh2_unwind_register(MachOImage *img) {
     }
     img->eh_frame_fde_count = eh_fdes;
 
-    /* 2. Parse __TEXT,__unwind_info and synthesize DWARF .eh_frame for all 3,951 non-DWARF functions */
+    /* 2. Parse __TEXT,__unwind_info and synthesize DWARF .eh_frame for the functions without DWARF data */
     const MachOSection *uw_sec = macho_find_section(img, "__TEXT", "__unwind_info");
     if (!uw_sec || !uw_sec->mapped_addr || uw_sec->size < sizeof(UnwindInfoHeader)) {
         oh2_log_error("__TEXT,__unwind_info section missing or invalid");
@@ -194,7 +194,7 @@ extern "C" int oh2_unwind_register(MachOImage *img) {
         entries[i].next_off = (i + 1 < entries.size()) ? entries[i + 1].func_off : sentinel_end_off;
     }
 
-    /* Build synthesized .eh_frame buffer with CIE (aug="zPLR") + 3,951 FDEs + 0 terminator */
+    /* Build synthesized .eh_frame buffer with CIE (aug="zPLR") + one FDE per function + 0 terminator */
     std::vector<uint8_t> eh_buf;
     eh_buf.reserve(256 * 1024);
 
@@ -236,7 +236,7 @@ extern "C" int oh2_unwind_register(MachOImage *img) {
     for (const auto &fn : entries) {
         uint32_t mode = (fn.encoding >> 24) & 0x0fU;
         if (mode == 3) {
-            /* UNWIND_ARM64_MODE_DWARF: already covered by the 19 FDEs in __TEXT,__eh_frame */
+            /* UNWIND_ARM64_MODE_DWARF: already covered by the FDEs in __TEXT,__eh_frame */
             continue;
         }
 

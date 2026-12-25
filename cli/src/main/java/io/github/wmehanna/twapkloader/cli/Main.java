@@ -1,26 +1,27 @@
 package io.github.wmehanna.twapkloader.cli;
 
-import io.github.wmehanna.twapkloader.core.GameCopy;
 import io.github.wmehanna.twapkloader.core.UnusableCopyException;
+import io.github.wmehanna.twapkloader.window.BuilderWindow;
 
+import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
-/** The command line: builds an Android app from the player's own copy of the game. */
+/** The start of the tool: opens the window, or as a command builds an Android app from the player's own copy of the game. */
 public final class Main {
     static final int OK = 0;
     static final int FAILED = 1;
     static final int WRONG_USAGE = 2;
 
-    private static final String DEFAULT_APK = "tiny-wings.apk";
     private static final String USAGE = """
             Builds an Android app from your own copy of Tiny Wings for iPhone.
 
             Usage:
-              tw-apkloader build <file.ipa> [-o <file.apk>]
+              tw-apkloader                                    opens the window
+              tw-apkloader build <file.ipa> [-o <file.apk>]   builds without it
 
             Options:
               -o, --output   where to write the app (default: tiny-wings.apk in this folder)
@@ -40,6 +41,10 @@ public final class Main {
 
     public static void main(String[] args) {
         Path keyFile = Path.of(System.getProperty("user.home"), ".tw-apkloader", "signing-key.p12");
+        if (args.length == 0 && !GraphicsEnvironment.isHeadless()) {
+            BuilderWindow.open(keyFile);
+            return;
+        }
         System.exit(new Main(keyFile, System.out, System.err).run(args));
     }
 
@@ -60,7 +65,7 @@ public final class Main {
 
     private int build(String[] args) {
         String ipa = null;
-        String apk = DEFAULT_APK;
+        String apk = AppBuild.DEFAULT_APK;
         for (int i = 1; i < args.length; i++) {
             if (args[i].equals("-h") || args[i].equals("--help")) {
                 out.print(USAGE);
@@ -95,25 +100,25 @@ public final class Main {
         if (!apk.toString().endsWith(".apk")) {
             return wrongUsage("The app's file name must end in .apk: " + apk);
         }
-        try (GameCopy game = GameCopy.open(ipa.toFile())) {
-            if (Files.exists(apk) && Files.isSameFile(ipa, apk)) {
-                return failed("The app would replace your copy of the game. Choose another name after -o.");
-            }
-            if (!Files.exists(keyFile)) {
-                SigningKey.create(keyFile);
-                out.println("Created your signing key: " + keyFile);
-                out.println("Keep it. Without it, a newer build can't replace the app on your phone.");
-            }
-            out.println("Building the app...");
-            ApkBuilder.build(game, SigningKey.load(keyFile), apk);
+        try {
+            AppBuild.build(ipa, apk, keyFile, this::report);
         } catch (UnusableCopyException e) {
             return failed(explain(e.reason()));
         } catch (IOException e) {
-            return failed("That didn't work: " + e.getMessage());
+            return failed("That didn't work: " + AppBuild.describe(e));
         }
         out.println("Done: " + apk.toAbsolutePath().normalize());
         out.println("Copy it to your phone and open it there. It contains your copy of the game, so keep it to yourself.");
         return OK;
+    }
+
+    private void report(AppBuild.Stage stage) {
+        if (stage == AppBuild.Stage.KEY_CREATED) {
+            out.println("Created your signing key: " + keyFile);
+            out.println("Keep it. Without it, a newer build can't replace the app on your phone.");
+        } else {
+            out.println("Building the app...");
+        }
     }
 
     private static String explain(UnusableCopyException.Reason reason) {

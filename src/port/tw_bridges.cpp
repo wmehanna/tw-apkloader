@@ -1,9 +1,7 @@
 #include "macho_loader.h"
 
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <ctime>
 #include <string>
 
 extern "C" void oh2_objc_msgSend(void);
@@ -112,7 +110,7 @@ static void *tw_netservicebrowser_init(void *self, const char *sel) { (void)sel;
 static void tw_netservicebrowser_searchForServices(void *self, const char *sel, void *domain) { (void)self; (void)sel; (void)domain; }
 static void tw_netservicebrowser_stop(void *self, const char *sel) { (void)self; (void)sel; }
 
-/* CF streams / runloop stubs */
+/* CF streams and run loops: the game never gets one, so these do nothing */
 static void tw_CFReadStreamClose(void *s) { (void)s; }
 static void *tw_CFReadStreamCopyError(void *s) { (void)s; return nullptr; }
 static uint64_t tw_CFReadStreamOpen(void *s) { (void)s; return 0; }
@@ -149,7 +147,7 @@ static void tw_dispatch_source_set_cancel_handler(void *src, void *handler) { (v
 static void tw_dispatch_source_set_event_handler(void *src, void *handler) { (void)src; (void)handler; }
 static void tw_dispatch_source_set_timer(void *src, uint64_t start, uint64_t interval, uint64_t leeway) { (void)src; (void)start; (void)interval; (void)leeway; }
 
-/* UIKit / AVFoundation classes that OH2Recomp does not define */
+/* Classes that apple_classes.inc does not define */
 static void tw_register_missing_classes(void) {
     tw_register_class("NSValue", "NSObject");
     tw_register_class("NSKeyedArchiver", "NSObject");
@@ -169,62 +167,9 @@ static void tw_register_missing_classes(void) {
     tw_register_class("AVAudioFormat", "NSObject");
     tw_register_class("AVAudioFile", "NSObject");
     tw_register_class("AVAudioPCMBuffer", "NSObject");
-    tw_register_class("AVPlayerLayer", "NSObject");
+    tw_register_class("AVPlayerLayer", "CALayer");
     tw_register_class("CABasicAnimation", "NSObject");
     tw_register_class("CATransaction", "NSObject");
-    tw_register_class("CAEAGLLayer", "NSObject");
-    tw_register_class("EAGLContext", "NSObject");
-    tw_register_class("GKGameCenterViewController", "NSObject");
-    tw_register_class("NSMutableDictionary", "NSDictionary");
-    tw_register_class("NSDictionary", "NSObject");
-    tw_register_class("NSMutableArray", "NSArray");
-    tw_register_class("NSArray", "NSObject");
-    tw_register_class("NSData", "NSObject");
-    tw_register_class("NSDate", "NSObject");
-    tw_register_class("NSNumber", "NSObject");
-    tw_register_class("NSBundle", "NSObject");
-    tw_register_class("NSFileManager", "NSObject");
-    tw_register_class("NSUserDefaults", "NSObject");
-    tw_register_class("NSNotificationCenter", "NSObject");
-    tw_register_class("NSDateFormatter", "NSObject");
-    tw_register_class("NSCharacterSet", "NSObject");
-    tw_register_class("NSException", "NSObject");
-    tw_register_class("NSTimer", "NSObject");
-    tw_register_class("NSSet", "NSObject");
-    tw_register_class("NSNumberFormatter", "NSObject");
-    tw_register_class("NSAssertionHandler", "NSObject");
-    tw_register_class("NSError", "NSObject");
-    tw_register_class("NSThread", "NSObject");
-    tw_register_class("NSMutableString", "NSString");
-    tw_register_class("NSString", "NSObject");
-    tw_register_class("NSURL", "NSObject");
-    tw_register_class("NSRunLoop", "NSObject");
-    tw_register_class("NSCalendar", "NSObject");
-    tw_register_class("NSOperationQueue", "NSObject");
-    tw_register_class("NSAutoreleasePool", "NSObject");
-    tw_register_class("UIScreen", "NSObject");
-    tw_register_class("UIDevice", "NSObject");
-    tw_register_class("UIApplication", "UIResponder");
-    tw_register_class("UIWindow", "UIResponder");
-    tw_register_class("UIView", "UIResponder");
-    tw_register_class("UIViewController", "UIResponder");
-    tw_register_class("UIResponder", "NSObject");
-    tw_register_class("UIImage", "NSObject");
-    tw_register_class("UIAlertController", "UIViewController");
-    tw_register_class("UIAlertAction", "NSObject");
-    tw_register_class("SKStoreReviewController", "NSObject");
-    tw_register_class("SKPaymentQueue", "NSObject");
-    tw_register_class("SKProductsRequest", "NSObject");
-    tw_register_class("SKPayment", "NSObject");
-    tw_register_class("GKLocalPlayer", "NSObject");
-    tw_register_class("GKLeaderboard", "NSObject");
-    tw_register_class("GKScore", "NSObject");
-    tw_register_class("GKAchievement", "NSObject");
-    tw_register_class("GKAchievementDescription", "NSObject");
-    tw_register_class("CMMotionManager", "NSObject");
-    tw_register_class("AVAudioSession", "NSObject");
-    tw_register_class("AVAudioPlayer", "NSObject");
-    tw_register_class("AVPlayer", "NSObject");
 }
 
 static void tw_register_bridge_methods(void) {
