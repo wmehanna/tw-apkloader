@@ -90,6 +90,8 @@ public class BuildsTest {
 
     @Test
     public void evenAnErrorOfJavaIsShown() {
+        builds.view().showRefused(Refusal.of(new IllegalStateException("")));
+        assertTrue(builds.view().mainKey().getAccessibleContext().getAccessibleDescription().contains("IllegalState"));
         assertEquals("Java heap space", Refusal.of(new OutOfMemoryError("Java heap space")).detail());
     }
 

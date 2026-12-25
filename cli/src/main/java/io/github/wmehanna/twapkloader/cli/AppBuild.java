@@ -63,6 +63,6 @@ public final class AppBuild {
         if (failure instanceof AccessDeniedException) {
             return "No permission for " + message;
         }
-        return message == null ? failure.getClass().getSimpleName() : message;
+        return message == null || message.isBlank() ? failure.getClass().getSimpleName() : message;
     }
 }

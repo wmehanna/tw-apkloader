@@ -122,8 +122,8 @@ public final class BuilderWindow {
         private List<File> files(DropTargetDropEvent event) {
             try {
                 return (List<File>) event.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
-            } catch (UnsupportedFlavorException | IOException e) {
-                return List.of();
+            } catch (UnsupportedFlavorException | IOException | RuntimeException e) {
+                return List.of(); // the window goes back to the step before
             }
         }
     }
