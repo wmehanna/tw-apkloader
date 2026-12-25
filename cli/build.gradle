@@ -36,6 +36,7 @@ tasks.named('test') {
 
 tasks.named('run') {
     workingDir = rootDir
+    classpath = files(tasks.named('jar'), configurations.named('runtimeClasspath')) // the jar knows its version
 }
 
 // A folder for this kind of computer that runs without installing Java.
@@ -76,15 +77,16 @@ def macFiles = tasks.register('macFiles', Copy) {
 /** The window as a program with its own icon. */
 def image = tasks.register('image', Exec) {
     def target = layout.buildDirectory.dir('image').get().asFile
-    def icon = os.macOsX ? 'icns' : os.windows ? 'ico' : 'png'
-    inputs.files(runtime, jars, macFiles, "src/icons/tw-apkloader.${icon}")
+    def icon = file(os.macOsX ? 'src/icons/tw-apkloader.icns' : os.windows ? 'src/icons/tw-apkloader.ico'
+            : 'src/main/resources/io/github/wmehanna/twapkloader/window/icon.png')
+    inputs.files(runtime, jars, macFiles, icon)
     outputs.dir(target)
     doFirst { target.deleteDir() }
     commandLine "${javaHome.get()}/bin/jpackage", '--type', 'app-image', '--name', 'tw-apkloader', '--dest', target,
             '--input', layout.buildDirectory.dir('jars').get().asFile, '--main-jar', 'cli.jar',
             '--main-class', application.mainClass.get(),
             '--runtime-image', layout.buildDirectory.dir('runtime').get().asFile,
-            '--icon', file("src/icons/tw-apkloader.${icon}"),
+            '--icon', icon,
             '--app-version', os.macOsX ? '1.0' : version
     if (os.macOsX) {
         args '--resource-dir', layout.buildDirectory.dir('mac').get().asFile,

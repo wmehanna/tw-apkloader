@@ -1,20 +1,31 @@
 name: Bug report
 description: Something doesn't work as it should
+labels: [bug]
 body:
   - type: markdown
     attributes:
       value: Please don't attach or link to game files, and don't ask for them.
-  - type: input
-    id: device
+  - type: dropdown
+    id: where
     attributes:
-      label: Device and Android version
-      placeholder: Galaxy Z Fold8, Android 17
+      label: Where does it happen?
+      options:
+        - On the computer, while building the app
+        - On the phone or tablet, in the app
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer system, or device and Android version
+      placeholder: Windows 11, or Pixel 9 with Android 16
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: App version or commit
+      label: Version of tw-apkloader
+      placeholder: 0.2.0
     validations:
       required: true
   - type: textarea
@@ -26,6 +37,6 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Log
-      description: See CONTRIBUTING.md for how to get one.
+      label: Log, if it happens on the phone
+      description: CONTRIBUTING.md explains how to get one.
       render: text
