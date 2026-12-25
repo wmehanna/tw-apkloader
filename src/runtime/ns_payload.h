@@ -20,7 +20,6 @@ struct NSOpaquePayload {
     double       num_f64;
     double       date_ref;
     std::string *str_val;
-    std::vector<std::string> *set_items;
     std::vector<void *> *set_objs;
     size_t enum_index;
 };

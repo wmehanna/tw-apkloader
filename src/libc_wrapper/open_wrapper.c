@@ -7,8 +7,6 @@
 
 #include <dirent.h>
 #include <errno.h>
-#include <fcntl.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -131,21 +129,6 @@ int oh2_libc_wrapper_translate_path(const char *darwin_path, char *out_buf, size
     return 0;
 }
 
-int oh2_translate_darwin_open_flags(int d_flags) {
-    int l_flags = d_flags & O_ACCMODE;
-    if (d_flags & 0x00000004) l_flags |= O_NONBLOCK;
-    if (d_flags & 0x00000008) l_flags |= O_APPEND;
-    if (d_flags & 0x00000080) l_flags |= O_SYNC;
-    if (d_flags & 0x00000100) l_flags |= O_NOFOLLOW;
-    if (d_flags & 0x00000200) l_flags |= O_CREAT;
-    if (d_flags & 0x00000400) l_flags |= O_TRUNC;
-    if (d_flags & 0x00000800) l_flags |= O_EXCL;
-    if (d_flags & 0x00020000) l_flags |= O_NOCTTY;
-    if (d_flags & 0x00100000) l_flags |= O_DIRECTORY;
-    if (d_flags & 0x01000000) l_flags |= O_CLOEXEC;
-    return l_flags;
-}
-
 static void ensure_parent_dirs(const char *path) {
     char tmp[1024];
     snprintf(tmp, sizeof(tmp), "%s", path);
@@ -156,32 +139,6 @@ static void ensure_parent_dirs(const char *path) {
             *p = '/';
         }
     }
-}
-
-int oh2_darwin_open_impl(const char *path, int d_flags, char *darwin_sp) {
-    if (!path) {
-        errno = EINVAL;
-        oh2_sync_darwin_errno();
-        return -1;
-    }
-    char translated[1024];
-    oh2_libc_wrapper_translate_path(path, translated, sizeof(translated));
-
-    int l_flags = oh2_translate_darwin_open_flags(d_flags);
-    mode_t mode = 0666;
-    if ((d_flags & 0x00000200) && darwin_sp) {
-        mode = (mode_t)(*(uint64_t *)darwin_sp);
-    }
-    int fd = open(translated, l_flags, mode);
-    if (fd < 0 && (l_flags & O_CREAT) && errno == ENOENT) {
-        ensure_parent_dirs(translated);
-        fd = open(translated, l_flags, mode);
-    }
-    if (fd < 0) {
-        oh2_sync_darwin_errno();
-        return -1;
-    }
-    return fd;
 }
 
 FILE *oh2_darwin_fopen(const char *path, const char *mode) {
@@ -245,4 +202,3 @@ void *oh2_darwin_malloc(size_t size) {
     }
     return malloc(size ? size : 1);
 }
-

@@ -1,12 +1,10 @@
 /*
- * Apple services that do not exist on Android: Game Center, the App Store,
- * iCloud and motion sensors. They answer politely and do nothing.
+ * Apple services that do not exist on Android: Game Center, the App Store
+ * and motion sensors. They accept every call and do nothing.
  */
 
 #include "oh2_runtime.h"
 #include "../loader/macho_loader.h"
-
-#include <cstring>
 
 namespace {
 
@@ -19,10 +17,11 @@ struct BlockHeadStub {
 
 static void *g_gk_local_player   = nullptr;
 static void *g_sk_payment_queue  = nullptr;
-static void *g_dc_device         = nullptr;
+
 static uint8_t  stub_ret_no(void)  { return 0; }
 static void    *stub_ret_nil(void) { return nullptr; }
 static void    *stub_ret_self(void *self) { return self; }
+
 /* GameKit */
 static void *gk_localPlayer(void *cls, const char *sel) {
     (void)cls; (void)sel;
@@ -65,19 +64,9 @@ static void *sk_paymentWithProduct(void *cls, const char *sel, void *prod) {
     return oh2_objc_alloc_instance(oh2_objc_get_class("SKPayment"), 64);
 }
 
-/* DeviceCheck */
-static void *dc_currentDevice(void *cls, const char *sel) {
-    (void)cls; (void)sel;
-    if (!g_dc_device) {
-        g_dc_device = oh2_objc_alloc_instance(oh2_objc_get_class("DCDevice"), 64);
-        oh2_objc_mark_immortal(g_dc_device);
-    }
-    return g_dc_device;
-}
-
 } // namespace
 
-extern "C" void oh2_m2_register_framework_stubs(void) {
+extern "C" void oh2_register_framework_stubs(void) {
     /* GameKit */
     oh2_objc_register_class_method("GKLocalPlayer",    "localPlayer",                            (void *)&gk_localPlayer);
     oh2_objc_register_instance_method("GKLocalPlayer", "isAuthenticated",                        (void *)&stub_ret_no);
@@ -97,16 +86,6 @@ extern "C" void oh2_m2_register_framework_stubs(void) {
     oh2_objc_register_instance_method("SKProductsRequest", "initWithProductIdentifiers:", (void *)&stub_ret_self);
     oh2_objc_register_instance_method("SKProductsRequest", "start",                  (void *)&stub_ret_nil);
     oh2_objc_register_class_method("SKStoreReviewController", "requestReview",       (void *)&stub_ret_nil);
-
-    /* CloudKit */
-    oh2_objc_register_instance_method("CKRecord",    "objectForKey:",                        (void *)&stub_ret_nil);
-    oh2_objc_register_instance_method("CKRecord",    "setObject:forKey:",                    (void *)&stub_ret_nil);
-
-    /* UserNotifications */
-    oh2_objc_register_instance_method("UNUserNotificationCenter", "setDelegate:",              (void *)&stub_ret_nil);
-
-    /* DeviceCheck */
-    oh2_objc_register_class_method("DCDevice",    "currentDevice",                  (void *)&dc_currentDevice);
 
     /* AVPlayer */
     oh2_objc_register_instance_method("AVPlayer",    "play",                             (void *)&stub_ret_nil);

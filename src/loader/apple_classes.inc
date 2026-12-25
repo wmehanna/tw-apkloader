@@ -6,13 +6,9 @@
     M(AVAudioSession, NSObject) \
     M(AVPlayer, NSObject) \
     M(CADisplayLink, NSObject) \
-    M(CAEAGLLayer, NSObject) \
-    M(CAMetalLayer, NSObject) \
-    M(CKContainer, NSObject) \
-    M(CKDatabase, NSObject) \
-    M(CKRecord, NSObject) \
+    M(CAEAGLLayer, CALayer) \
+    M(CALayer, NSObject) \
     M(CMMotionManager, NSObject) \
-    M(DCDevice, NSObject) \
     M(EAGLContext, NSObject) \
     M(GKAchievement, NSObject) \
     M(GKAchievementDescription, NSObject) \
@@ -26,7 +22,6 @@
     M(NSBundle, NSObject) \
     M(NSCalendar, NSObject) \
     M(NSCharacterSet, NSObject) \
-    M(NSCondition, NSObject) \
     M(NSData, NSObject) \
     M(NSDate, NSObject) \
     M(NSDateFormatter, NSObject) \
@@ -34,18 +29,14 @@
     M(NSError, NSObject) \
     M(NSException, NSObject) \
     M(NSFileManager, NSObject) \
-    M(NSLocale, NSObject) \
     M(NSMutableArray, NSArray) \
-    M(NSMutableData, NSData) \
     M(NSMutableDictionary, NSDictionary) \
-    M(NSMutableSet, NSSet) \
     M(NSMutableString, NSString) \
     M(NSNotificationCenter, NSObject) \
     M(NSNumber, NSObject) \
     M(NSNumberFormatter, NSObject) \
     M(NSObject, NULL) \
     M(NSOperationQueue, NSObject) \
-    M(NSProcessInfo, NSObject) \
     M(NSRunLoop, NSObject) \
     M(NSSet, NSObject) \
     M(NSString, NSObject) \
@@ -62,13 +53,8 @@
     M(UIApplication, UIResponder) \
     M(UIDevice, NSObject) \
     M(UIImage, NSObject) \
-    M(UIImageView, UIView) \
-    M(UIImpactFeedbackGenerator, NSObject) \
-    M(UINotificationFeedbackGenerator, NSObject) \
     M(UIResponder, NSObject) \
     M(UIScreen, NSObject) \
-    M(UISelectionFeedbackGenerator, NSObject) \
     M(UIView, UIResponder) \
     M(UIViewController, UIResponder) \
-    M(UIWindow, UIView) \
-    M(UNUserNotificationCenter, NSObject)
+    M(UIWindow, UIView)

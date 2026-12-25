@@ -39,7 +39,6 @@ void darwin_objc_stringByAppendingFormat(void);
 void *darwin_objc_stringWithFormat_impl(void *self, const char *sel, const void *fmt, char *sp);
 }
 
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "TW_NS", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "TW_NS", __VA_ARGS__)
 
 namespace {
@@ -1035,11 +1034,6 @@ void *bundle_info(void *, const char *) {
 }
 void *bundle_infoKey(void *s, const char *c, void *key) { return oh2_objc_dict_get(bundle_info(s, c), str(key).c_str()); }
 void *bundle_identifier(void *s, const char *c) { return oh2_objc_dict_get(bundle_info(s, c), "CFBundleIdentifier"); }
-void *locale_languages(void *, const char *) {
-    void *a = new_array();
-    array_push_owned(a, new_str(language()));
-    return autoreleased(a);
-}
 void *class_from_string(void *name) {
     std::string n = str(name);
     /* Game Center and iCloud do not exist here; the game has its own offline path for that. */
@@ -1172,9 +1166,9 @@ const char *darwin_inet_ntop(int af, const void *src, char *dst, uint32_t size) 
     return inet_ntop(af == 30 ? AF_INET6 : af, src, dst, size);
 }
 
-/* ---------------------------------------------------------------- factory methods that forgot to autorelease */
+/* ---------------------------------------------------------------- factory methods without autorelease */
 
-constexpr size_t kMaxWrapped = 64;
+constexpr size_t kMaxWrapped = 32;
 using Factory = void *(*)(void *, const char *, uint64_t, uint64_t, uint64_t, uint64_t, double);
 Factory g_wrapped[kMaxWrapped];
 template <size_t I>
@@ -1243,8 +1237,7 @@ extern "C" void tw_foundation_init(void) {
        these if only the base class were updated. */
     auto mutable_twin = [](const char *c) -> const char * {
         static const char *pairs[][2] = {{"NSString", "NSMutableString"}, {"NSArray", "NSMutableArray"},
-                                         {"NSDictionary", "NSMutableDictionary"}, {"NSData", "NSMutableData"},
-                                         {"NSSet", "NSMutableSet"}};
+                                         {"NSDictionary", "NSMutableDictionary"}};
         for (auto &p : pairs) if (!strcmp(c, p[0])) return p[1];
         return nullptr;
     };
@@ -1258,27 +1251,18 @@ extern "C" void tw_foundation_init(void) {
     };
     auto sym = [](const char *s, auto f) { oh2_symbol_register_override(s, (void *)f); };
 
-    /* Existing factories return +1; give them Cocoa's autoreleased convention. */
+    /* The general versions return owned objects; the game expects autoreleased ones. */
     wrap_all({
-        {"+NSNumber", "numberWithInt:"}, {"+NSNumber", "numberWithInteger:"}, {"+NSNumber", "numberWithLongLong:"},
-        {"+NSNumber", "numberWithShort:"}, {"+NSNumber", "numberWithUnsignedLong:"},
-        {"+NSNumber", "numberWithUnsignedLongLong:"}, {"+NSNumber", "numberWithUnsignedInteger:"},
+        {"+NSNumber", "numberWithInt:"}, {"+NSNumber", "numberWithShort:"},
         {"+NSData", "data"}, {"+NSData", "dataWithBytes:length:"}, {"+NSData", "dataWithContentsOfFile:"},
-        {"+NSData", "dataWithContentsOfFile:options:error:"},
-        {"+NSArray", "array"}, {"+NSArray", "arrayWithObject:"}, {"+NSArray", "arrayWithObjects:count:"},
-        {"+NSDictionary", "dictionaryWithObject:forKey:"}, {"+NSDictionary", "dictionaryWithObjects:forKeys:count:"},
-        {"+NSURL", "fileURLWithPath:"}, {"+NSURL", "URLWithString:"},
-        {"-NSURL", "path"},
+        {"+NSArray", "array"}, {"+NSArray", "arrayWithObject:"},
+        {"+NSDictionary", "dictionaryWithObject:forKey:"},
+        {"+NSURL", "fileURLWithPath:"}, {"+NSURL", "URLWithString:"}, {"-NSURL", "path"},
         {"+NSString", "stringWithContentsOfFile:encoding:error:"},
         {"-NSString", "stringByAppendingString:"}, {"-NSString", "stringByAppendingPathComponent:"},
-        {"-NSString", "stringByDeletingPathExtension"}, {"-NSString", "stringByDeletingLastPathComponent"},
-        {"-NSString", "pathExtension"}, {"-NSString", "lastPathComponent"},
-        {"-NSString", "lowercaseString"}, {"-NSString", "uppercaseString"},
-        {"-NSString", "stringByReplacingOccurrencesOfString:withString:"},
-        {"-NSBundle", "bundlePath"}, {"-NSBundle", "resourcePath"}, {"-NSBundle", "pathForResource:ofType:"},
-        {"-NSObject", "description"}, {"-NSSet", "allObjects"},
-       
-        {"-NSFileManager", "contentsOfDirectoryAtPath:error:"},
+        {"-NSString", "stringByDeletingPathExtension"}, {"-NSString", "pathExtension"},
+        {"-NSString", "lastPathComponent"}, {"-NSString", "lowercaseString"},
+        {"-NSBundle", "pathForResource:ofType:"}, {"-NSObject", "description"}, {"-NSSet", "allObjects"},
     }, std::make_index_sequence<kMaxWrapped>());
 
     ins("NSObject", "isEqual:", obj_isEqual);
@@ -1330,7 +1314,6 @@ extern "C" void tw_foundation_init(void) {
     cls("NSCharacterSet", "whitespaceCharacterSet", charset_whitespace);
 
     cls("NSArray", "arrayWithContentsOfFile:", arr_withFile);
-    cls("NSMutableArray", "arrayWithContentsOfFile:", arr_withFile);
     cls("NSArray", "arrayWithArray:", arr_withArray);
     ins("NSArray", "initWithContentsOfFile:", arr_initWithFile);
     ins("NSArray", "initWithArray:", arr_initWithArray);
@@ -1424,7 +1407,6 @@ extern "C" void tw_foundation_init(void) {
     ins("NSBundle", "infoDictionary", bundle_info);
     ins("NSBundle", "objectForInfoDictionaryKey:", bundle_infoKey);
     ins("NSBundle", "bundleIdentifier", bundle_identifier);
-    cls("NSLocale", "preferredLanguages", locale_languages);
 
     ins("NSNotificationCenter", "addObserver:selector:name:object:", note_add);
     ins("NSNotificationCenter", "addObserverForName:object:queue:usingBlock:", note_addBlock);

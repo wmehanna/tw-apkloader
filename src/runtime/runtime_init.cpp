@@ -17,11 +17,10 @@ extern "C" int oh2_runtime_init(const char *bundle_root) {
 
     oh2_symbol_resolver_init(nullptr);
     oh2_libc_wrapper_register_symbols(&register_symbol);
-    oh2_variadic_set_open_handler(&oh2_darwin_open_impl);
 
-    oh2_m2_register_objc_runtime();
-    oh2_m2_register_ui_bridges();
-    oh2_m2_register_ns_bridges();
-    oh2_m2_register_framework_stubs();
+    oh2_register_objc_runtime();
+    oh2_register_ui_bridges();
+    oh2_register_ns_bridges();
+    oh2_register_framework_stubs();
     return 0;
 }

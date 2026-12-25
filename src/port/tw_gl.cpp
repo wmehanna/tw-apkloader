@@ -27,7 +27,6 @@ namespace {
 /* ---------------------------------------------------------------- CoreGraphics */
 
 struct Point { double x, y; };
-struct Size { double width, height; };
 struct Rect { double x, y, width, height; };
 struct Affine { double a, b, c, d, tx, ty; };
 

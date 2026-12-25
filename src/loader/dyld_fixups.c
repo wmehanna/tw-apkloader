@@ -2,7 +2,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #define REBASE_OPCODE_MASK                              0xF0U
 #define REBASE_IMMEDIATE_MASK                           0x0FU
@@ -563,10 +562,10 @@ int dyld_apply_all_fixups(MachOImage *img) {
     /* 1. REBASE (must run first so lazy_bind/weak_bind/mod_init_func pointers are slid) */
     if (dyld_apply_rebases(img) != 0) return -1;
 
-    /* 2. BIND (preserves addend across DO_BIND* for all 219 +16 C++ RTTI vtables) */
+    /* 2. BIND (the addend carries over: C++ vtables are bound 16 bytes in) */
     if (dyld_apply_binds(img, img->dyld_info.bind_off, img->dyld_info.bind_size, false) != 0) return -1;
 
-    /* 3. LAZY_BIND (bound eagerly at load time across all 539 records) */
+    /* 3. LAZY_BIND (bound at load time instead of on first call) */
     if (dyld_apply_binds(img, img->dyld_info.lazy_bind_off, img->dyld_info.lazy_bind_size, true) != 0) return -1;
 
     /* 4. WEAK_BIND */

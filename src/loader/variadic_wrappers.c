@@ -1,13 +1,10 @@
 #include "macho_loader.h"
 
-#include <android/log.h>
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <sys/ioctl.h>
 #include <unistd.h>
 
 /*
@@ -34,17 +31,6 @@ static inline void darwin_to_aapcs64_va_list(char *darwin_ap, va_list *out_va) {
     v.__gr_offs = 0;
     v.__vr_offs = 0;
     memcpy(out_va, &v, sizeof(v));
-}
-
-static oh2_open_handler_t g_open_handler = NULL;
-
-void oh2_variadic_set_open_handler(oh2_open_handler_t fn) {
-    g_open_handler = fn;
-}
-
-static void log_game_message(const char *msg) {
-    if (!msg || !msg[0]) return;
-    __android_log_print(ANDROID_LOG_INFO, "TW_GAME", "%s", msg);
 }
 
 int darwin_vsnprintf_objc(char *out, size_t out_sz, const char *fmt, char *darwin_sp) {
@@ -115,71 +101,10 @@ int darwin_vsnprintf_objc(char *out, size_t out_sz, const char *fmt, char *darwi
     return vsnprintf(out, out_sz, rewritten_fmt, ap);
 }
 
-int darwin_printf_impl(const char *fmt, char *darwin_sp) {
-    char buf[2048];
-    va_list ap;
-    darwin_to_aapcs64_va_list(darwin_sp, &ap);
-    int n = vsnprintf(buf, sizeof(buf), fmt ? fmt : "", ap);
-    log_game_message(buf);
-    return n;
-}
-
-int darwin_fprintf_impl(FILE *stream, const char *fmt, char *darwin_sp) {
-    char buf[2048];
-    va_list ap;
-    darwin_to_aapcs64_va_list(darwin_sp, &ap);
-    int n = vsnprintf(buf, sizeof(buf), fmt ? fmt : "", ap);
-    if (stream == stdout || stream == stderr || stream == NULL) {
-        log_game_message(buf);
-    } else if (n > 0) {
-        fwrite(buf, 1, (size_t)(n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1), stream);
-    }
-    return n;
-}
-
-int darwin_sprintf_impl(char *s, const char *fmt, char *darwin_sp) {
-    va_list ap;
-    darwin_to_aapcs64_va_list(darwin_sp, &ap);
-    return vsprintf(s, fmt, ap);
-}
-
-int darwin_snprintf_impl(char *s, size_t n, const char *fmt, char *darwin_sp) {
-    va_list ap;
-    darwin_to_aapcs64_va_list(darwin_sp, &ap);
-    return vsnprintf(s, n, fmt, ap);
-}
-
-int darwin_sprintf_chk_impl(char *s, int flag, size_t os, const char *fmt, char *darwin_sp) {
-    (void)flag;
-    va_list ap;
-    darwin_to_aapcs64_va_list(darwin_sp, &ap);
-    if (os != (size_t)-1 && os != 0) {
-        return vsnprintf(s, os, fmt, ap);
-    }
-    return vsprintf(s, fmt, ap);
-}
-
-int darwin_snprintf_chk_impl(char *s, size_t maxlen, int flag, size_t os, const char *fmt, char *darwin_sp) {
-    (void)flag;
-    va_list ap;
-    darwin_to_aapcs64_va_list(darwin_sp, &ap);
-    size_t limit = (os != (size_t)-1 && os < maxlen) ? os : maxlen;
-    return vsnprintf(s, limit, fmt, ap);
-}
-
 int darwin_sscanf_impl(const char *s, const char *fmt, char *darwin_sp) {
     va_list ap;
     darwin_to_aapcs64_va_list(darwin_sp, &ap);
     return vsscanf(s, fmt, ap);
-}
-
-void darwin_NSLog_impl(const void *ns_fmt, char *darwin_sp) {
-    char fmt_scratch[512];
-    const char *fmt = darwin_cfstring_utf8(ns_fmt, fmt_scratch, sizeof(fmt_scratch));
-    if (!fmt) fmt = "(null)";
-    char out_buf[2048];
-    darwin_vsnprintf_objc(out_buf, sizeof(out_buf), fmt, darwin_sp);
-    log_game_message(out_buf);
 }
 
 static int translate_darwin_open_flags(int d_flags) {
@@ -195,18 +120,6 @@ static int translate_darwin_open_flags(int d_flags) {
     if (d_flags & 0x00100000) l_flags |= O_DIRECTORY;
     if (d_flags & 0x01000000) l_flags |= O_CLOEXEC;
     return l_flags;
-}
-
-int darwin_open_impl(const char *path, int d_flags, char *darwin_sp) {
-    if (g_open_handler) {
-        return g_open_handler(path, d_flags, darwin_sp);
-    }
-    int l_flags = translate_darwin_open_flags(d_flags);
-    mode_t mode = 0666;
-    if ((d_flags & 0x00000200) && darwin_sp) {
-        mode = (mode_t)(*(uint64_t *)darwin_sp);
-    }
-    return open(path, l_flags, mode);
 }
 
 int darwin_fcntl_impl(int fd, int cmd, char *darwin_sp) {
@@ -236,23 +149,3 @@ int darwin_fcntl_impl(int fd, int cmd, char *darwin_sp) {
             return fcntl(fd, cmd, arg);
     }
 }
-
-int darwin_ioctl_impl(int fd, unsigned long req, char *darwin_sp) {
-    void *argp = darwin_sp ? (*(void **)darwin_sp) : NULL;
-    unsigned long l_req = req;
-    if (req == 0x4004667fUL) { /* Darwin FIONREAD */
-        l_req = FIONREAD;
-    } else if (req == 0x8004667eUL) { /* Darwin FIONBIO */
-        l_req = FIONBIO;
-    }
-    return ioctl(fd, l_req, argp);
-}
-
-long darwin_syscall_impl(int num, char *darwin_sp) {
-    (void)darwin_sp;
-    if (num == 286 || num == 0x11e) { /* Darwin SYS_thread_selfid / gettid */
-        return (long)gettid();
-    }
-    return (long)gettid();
-}
-

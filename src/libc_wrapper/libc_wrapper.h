@@ -23,8 +23,6 @@ void oh2_sync_darwin_errno(void);
 int *oh2_darwin_error(void);
 
 /* open_wrapper.c */
-int   oh2_translate_darwin_open_flags(int d_flags);
-int   oh2_darwin_open_impl(const char *path, int d_flags, char *darwin_sp);
 FILE *oh2_darwin_fopen(const char *path, const char *mode);
 size_t oh2_darwin_fread(void *ptr, size_t size, size_t nmemb, FILE *stream);
 int   oh2_darwin_fseek(FILE *stream, long offset, int whence);
