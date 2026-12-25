@@ -1,6 +1,5 @@
 #include "macho_loader.h"
 
-#include <ctype.h>
 #include <cxxabi.h>
 #include <dlfcn.h>
 #include <math.h>
@@ -140,23 +139,6 @@ uint64_t __objc_empty_cache[2] = {0, 0};
 uint64_t __dispatch_main_q[8]  = {1, 0, 0, 0, 0, 0, 0, 0};
 uint8_t  _in6addr_any[16]      = {0};
 uint8_t  _in6addr_loopback[16] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1};
-
-/* Darwin _RuneLocale (4,224 bytes): __runetype[256] at +0x3c, __maplower at +0x43c, __mapupper at +0x83c */
-struct DarwinRuneLocale {
-    char     __magic[8];
-    char     __encoding[32];
-    void    *__sgetrune;
-    void    *__sputrune;
-    int32_t  __invalid_rune;
-    uint32_t __runetype[256];
-    int32_t  __maplower[256];
-    int32_t  __mapupper[256];
-    uint8_t  __extra[1088];
-};
-static_assert(offsetof(DarwinRuneLocale, __runetype) == 0x3c, "__runetype must be at +0x3c");
-static_assert(offsetof(DarwinRuneLocale, __maplower) == 0x43c, "__maplower must be at +0x43c");
-static_assert(offsetof(DarwinRuneLocale, __mapupper) == 0x83c, "__mapupper must be at +0x83c");
-DarwinRuneLocale __DefaultRuneLocale;
 
 uint64_t ___stack_chk_guard                = 0x595e9fbd94fda766ULL;
 
@@ -495,30 +477,6 @@ extern "C" void *darwin_objc_lookup_super2_imp(void *sup_raw, const char *sel) {
 /* ---- C library ---- */
 
 namespace {
-
-/* Darwin ARM64 144-byte struct stat */
-struct DarwinStat64 {
-    int32_t         st_dev;
-    uint16_t        st_mode;
-    uint16_t        st_nlink;
-    uint64_t        st_ino;
-    uint32_t        st_uid;
-    uint32_t        st_gid;
-    int32_t         st_rdev;
-    int32_t         __pad0;
-    struct timespec st_atimespec;
-    struct timespec st_mtimespec;
-    struct timespec st_ctimespec;
-    struct timespec st_birthtimespec;
-    int64_t         st_size;
-    int64_t         st_blocks;
-    int32_t         st_blksize;
-    uint32_t        st_flags;
-    uint32_t        st_gen;
-    int32_t         st_lspare;
-    int64_t         st_qspare[2];
-};
-static_assert(sizeof(DarwinStat64) == 144, "DarwinStat64 must be 144 bytes");
 
 static void darwin_bzero(void *s, size_t n) {
     memset(s, 0, n);
@@ -1061,31 +1019,6 @@ namespace {
 
 static std::unordered_map<std::string, void *> g_symbol_table;
 
-static void init_rune_locale(void) {
-    memset(&__DefaultRuneLocale, 0, sizeof(__DefaultRuneLocale));
-    memcpy(__DefaultRuneLocale.__magic, "RuneMagi", 8);
-    snprintf(__DefaultRuneLocale.__encoding, sizeof(__DefaultRuneLocale.__encoding), "NONE");
-    __DefaultRuneLocale.__invalid_rune = -3;
-
-    for (int c = 0; c < 256; ++c) {
-        uint32_t f = 0;
-        if (c < 128) {
-            if (iscntrl(c))  f |= 0x00000200U; /* _CTYPE_C */
-            if (isspace(c))  f |= 0x00004000U; /* _CTYPE_S */
-            if (isblank(c))  f |= 0x00020000U; /* _CTYPE_B */
-            if (isdigit(c))  f |= 0x00000400U | 0x00010000U | 0x00000800U | 0x00040000U; /* D|X|G|R */
-            if (isupper(c))  f |= 0x00008000U | 0x00000100U | 0x00000800U | 0x00040000U; /* U|A|G|R */
-            if (islower(c))  f |= 0x00001000U | 0x00000100U | 0x00000800U | 0x00040000U; /* L|A|G|R */
-            if (isxdigit(c)) f |= 0x00010000U; /* _CTYPE_X */
-            if (ispunct(c))  f |= 0x00002000U | 0x00000800U | 0x00040000U; /* P|G|R */
-            if (isprint(c))  f |= 0x00040000U; /* _CTYPE_R */
-        }
-        __DefaultRuneLocale.__runetype[c] = f;
-        __DefaultRuneLocale.__maplower[c] = (c >= 'A' && c <= 'Z') ? (c + 32) : c;
-        __DefaultRuneLocale.__mapupper[c] = (c >= 'a' && c <= 'z') ? (c - 32) : c;
-    }
-}
-
 static void init_external_objc_classes(void) {
 #define INIT_EXT_CLASS_STRUCT(cls, sup) \
     do { \
@@ -1238,8 +1171,6 @@ static void init_external_objc_classes(void) {
 extern "C" void oh2_symbol_resolver_init(MachOImage *img) {
     (void)img;
     if (!g_symbol_table.empty()) return;
-
-    init_rune_locale();
 
     init_external_objc_classes();
 

@@ -262,6 +262,9 @@ static void *nsrl_mainRunLoop(void *cls, const char *sel) {
     return g_ns_main_runloop;
 }
 
+/* The frame loop in tw_main.cpp already drives timers and queues. */
+static void nsrl_run(void *self, const char *sel) { (void)self; (void)sel; }
+
 /* ============================================================================
  * NSUserDefaults
  * ============================================================================ */
@@ -885,6 +888,7 @@ void oh2_register_ns_bridges(void) {
     /* NSRunLoop */
     oh2_objc_register_class_method("NSRunLoop",       "mainRunLoop",       (void *)&nsrl_mainRunLoop);
     oh2_objc_register_class_method("NSRunLoop",       "currentRunLoop",    (void *)&nsrl_mainRunLoop);
+    oh2_objc_register_instance_method("NSRunLoop",    "run",               (void *)&nsrl_run);
     oh2_objc_register_instance_method("NSRunLoop",    "addTimer:forMode:", (void *)&nsrl_addTimer);
 
     /* NSTimer */

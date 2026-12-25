@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Please don't attach or link to game files, and don't ask for them.
+      value: Please don't attach or link to game files. Please don't ask for them either.
   - type: dropdown
     id: where
     attributes:
@@ -17,8 +17,8 @@ body:
   - type: input
     id: system
     attributes:
-      label: Computer system, or device and Android version
-      placeholder: Windows 11, or Pixel 9 with Android 16
+      label: Computer system (or device and Android version)
+      placeholder: Windows 11 / Pixel 9 with Android 16
     validations:
       required: true
   - type: input
@@ -31,7 +31,7 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What happened, and what did you do just before?
+      label: What happened? What did you do just before?
     validations:
       required: true
   - type: textarea

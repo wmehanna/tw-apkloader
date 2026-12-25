@@ -64,12 +64,12 @@ After a few seconds there is a `tiny-wings.apk` next to it.
 
 ### 3. Put it on your phone
 
-Copy `tiny-wings.apk` to the phone, for example through your own cloud storage, and open it there. Android asks once if that app may install other apps. With `adb` set up, `adb install -r tiny-wings.apk` does the same over a cable.
+Copy `tiny-wings.apk` to the phone, for example through your own cloud storage. Then open it there. Android asks once if that app may install other apps. With `adb` set up, `adb install -r tiny-wings.apk` does the same over a cable.
 
 That's it. Look for the app called tw-apkloader and open it to play.
 
 > [!IMPORTANT]
-> Your first build creates your own signing key in the folder `.tw-apkloader` in your home folder. Keep a copy of it. Android only accepts an update that is signed with the same key, and uninstalling the app deletes your saves.
+> Your first build creates your own signing key in the folder `.tw-apkloader` in your home folder. Keep a copy of it. Android only accepts an update that is signed with the same key. Uninstalling the app deletes your saves.
 
 **Updating:** build again with the newer version of tw-apkloader and install the new APK over the old one. Your saves stay.
 
@@ -100,8 +100,8 @@ It writes `tiny-wings.apk` to the current folder. To write it somewhere else, ad
 
 ## Your copy of the game
 
-- **It has to be an `.ipa` file whose program is not encrypted.** Apps downloaded from the App Store are encrypted and tw-apkloader refuses them. It does not remove that protection, and this project gives no help with doing so.
-- **Use a copy you are allowed to use.** Laws on personal copies, compatibility and copy protection differ between countries, and Apple's terms apply too. Nothing here is legal advice.
+- **It has to be an `.ipa` file whose program is not encrypted.** Apps downloaded from the App Store are encrypted and tw-apkloader refuses them. It does not remove that protection. This project gives no help with doing so either.
+- **Use a copy you are allowed to use.** Laws on personal copies, compatibility and copy protection differ between countries. Apple's terms apply too. Nothing here is legal advice.
 - **Keep it to yourself.** The `.ipa` and the app you build from it both contain the game, which belongs to its author. Please don't ask for them or link to them here.
 
 If you like the game, please buy it on the App Store.
@@ -113,9 +113,9 @@ If you like the game, please buy it on the App Store.
 | **Game modes** | Day Trip, Flight School and the two-player Hill Party (only on tablets with a screen close to 4:3) |
 | **Speed** | 60 frames a second, also on faster screens such as 90 Hz. Measured on emulators, not on a phone yet |
 | **Sound** | Music and effects |
-| **Saves** | Kept on the device, and safe when Android closes the app |
+| **Saves** | Kept on the device and safe when Android closes the app |
 | **Languages** | The game's own translations, following the phone's language |
-| **Screens** | Phones from 720p up, tablets, and displays with a camera cutout. Wide tablets (16:10) get the phone layout |
+| **Screens** | Phones from 720p up, tablets and displays with a camera cutout. Wide tablets (16:10) get the phone layout |
 | **Not available** | Game Center, iCloud, in-app purchases and the Apple TV controller, which need Apple's services |
 | **Not tested** | Folding or unfolding a phone while the game runs. Restart the game if the picture looks wrong |
 
@@ -130,8 +130,8 @@ Version 0.2.0 is checked on Android 10 and Android 15 emulators. An earlier buil
 | "This is another version" | Only version 2.5.1 can be used, because the app was made for it |
 | The computer won't open tw-apkloader | That happens after a download with the browser, because the program is not registered with Apple or Microsoft. Use the lines from [step 1](#1-get-tw-apkloader) instead |
 | "App not installed" or "not compatible" | The app needs Android 10 or newer and a 64-bit ARM device |
-| "App not installed" when updating | The app on the phone was built with another signing key. Use the computer that built it, or copy its `.tw-apkloader` folder. Uninstalling the old app also works, but deletes your saves |
-| Play Protect warns about an unknown app | That is normal for apps from outside the Play Store, and you built this one yourself |
+| "App not installed" when updating | The app on the phone was built with another signing key. Use the computer that built it or copy its `.tw-apkloader` folder. Uninstalling the old app also works, but deletes your saves |
+| Play Protect warns about an unknown app | That is normal for apps from outside the Play Store. You built this one yourself |
 | The picture looks wrong after unfolding | Close the game and open it again |
 | Anything else | [Report it](https://github.com/wmehanna/tw-apkloader/issues/new?template=bug.yml) |
 
@@ -157,7 +157,7 @@ This builds everything and opens the window. `./gradlew :cli:bundle` makes the d
 | [cli/](cli) | The window and the command that add the game to the app and sign it |
 | [core/](core) | Checks and unpacks the `.ipa`, used by both |
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how it all works together, and [CONTRIBUTING.md](CONTRIBUTING.md) how to help.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how it all works together. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
 ## Design decisions
 
@@ -181,4 +181,4 @@ The downloads also contain:
 - a small Java runtime by [Eclipse Temurin](https://github.com/adoptium/jdk21u) (GPL 2 with the Classpath Exception)
 - the font [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) (SIL Open Font License)
 
-Tiny Wings was made by Andreas Illiger, who owns the game and its name. This project is not affiliated with or endorsed by Andreas Illiger or Apple, contains no game code or assets, and does not help to obtain them.
+Tiny Wings was made by Andreas Illiger, who owns the game and its name. This project is not affiliated with or endorsed by Andreas Illiger or Apple. It contains no game code or assets and does not help to obtain them.

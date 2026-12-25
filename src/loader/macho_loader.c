@@ -314,9 +314,8 @@ static int load_image(int fd, MachOImage *out_img) {
                            (off_t)seg->fileoff);
             if (m == MAP_FAILED && (prot & PROT_EXEC)) {
                 /*
-                 * External storage (/storage/emulated/0/Android/data/...) is mounted noexec,
-                 * and Android 10+ SELinux blocks file-backed PROT_EXEC from app writable dirs.
-                 * Fall back to anonymous RW mapping + pread + ARM64 icache flush + mprotect(RX).
+                 * Android 10 and newer refuse to run code straight from a file the app wrote.
+                 * Copy it into memory instead, then make that memory executable.
                  */
                 size_t page_sz = (size_t)sysconf(_SC_PAGESIZE);
                 size_t map_len = ((size_t)seg->filesize + page_sz - 1) & ~(page_sz - 1);

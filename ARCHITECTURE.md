@@ -17,9 +17,9 @@ flowchart TD
 
 ## Building the app
 
-`cli` is the program the player runs: a window, and the same job as a command. It carries the finished Android app without a game. `core` checks the `.ipa`: the program inside must be 64-bit ARM and must not be encrypted. The tool then adds the files the game needs to the app as `assets/game.ipa`, without the buyer's account details and signs the result with the player's own key.
+`cli` is the program the player runs: a window that is also a command. It carries the finished Android app without a game. `core` checks the `.ipa`: the program inside must be 64-bit ARM and must not be encrypted. The tool then adds the files the game needs to the app as `assets/game.ipa`. The buyer's account details are left out. Last, it signs the result with the player's own key.
 
-On its first start after an install or update, the app unpacks that file (`GameFiles`). The game's files go to `files/game` and its program to `files/game.bin`. Saves live in `files/game/Documents` and `files/game/Library`, as they would on iOS, and an update leaves them alone.
+On its first start after an install or update, the app unpacks that file (`GameFiles`). The game's files go to `files/game` and its program to `files/game.bin`. Saves live in `files/game/Documents` and `files/game/Library`, as they would on iOS. An update leaves them alone.
 
 ## Loading
 
@@ -27,7 +27,7 @@ On its first start after an install or update, the app unpacks that file (`GameF
 
 ## Objective-C
 
-`src/runtime` keeps the class tables and sends messages, with the fast path in `objc_msgSend_arm64.S`. Our replacement classes are registered at start-up, and later registrations replace earlier ones. That is how `src/port` overrides the general versions with what Tiny Wings needs.
+`src/runtime` keeps the class tables and sends messages, with the fast path in `objc_msgSend_arm64.S`. Our replacement classes are registered at start-up. Later registrations replace earlier ones. That is how `src/port` overrides the general versions with what Tiny Wings needs.
 
 Names that start with `oh2_` come from [OH2Recomp](https://github.com/HanVian-06/OH2Recomp), the project this loader and runtime started from. Names that start with `tw_` belong to this port.
 

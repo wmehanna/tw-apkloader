@@ -1,6 +1,6 @@
 /*
- * open_wrapper.c: Darwin open/fopen/lseek/read/pread/mmap wrappers,
- * bundle path translation and multi-component case-insensitive lookup.
+ * C library functions the game calls for files and memory. Apple's paths are
+ * translated, and names are found whatever their upper and lower case.
  */
 
 #include "libc_wrapper.h"
