@@ -173,7 +173,7 @@ This builds everything and opens the window. `./gradlew :cli:bundle` makes the d
 
 ## Support
 
-I build tw-apkloader in my free time and it is free for everyone. If you enjoy it, you can support the work through Lucid Fabrics, my account for open source projects. Donations are for this tool only and have nothing to do with the game or its maker.
+I build tw-apkloader in my free time and it is free for everyone. If you enjoy it, you can support the work through Lucid Fabrics, my account for open source projects. Donations go to my own work, not to the game or its maker.
 
 <p align="center">
   <a href="https://github.com/sponsors/lucid-fabrics"><img src="https://img.shields.io/badge/Sponsor-GitHub-2B37EE?style=for-the-badge&labelColor=121318" alt="Sponsor on GitHub"></a>
