@@ -171,6 +171,16 @@ This builds everything and opens the window. `./gradlew :cli:bundle` makes the d
 | Speed | 60 frames a second on every screen | The game's physics run at a fixed 60 steps a second |
 | Saves | Written to a new file, then swapped in | A crash while saving can't damage the previous save |
 
+## Support
+
+I build tw-apkloader in my free time and it is free for everyone. If you enjoy it, you can support the work through Lucid Fabrics, my account for open source projects. Donations go to my own work, not to the game or its maker.
+
+<p align="center">
+  <a href="https://github.com/sponsors/lucid-fabrics"><img src="https://img.shields.io/badge/Sponsor-GitHub-2B37EE?style=for-the-badge&labelColor=121318" alt="Sponsor on GitHub"></a>
+  <a href="https://ko-fi.com/lucidfabrics"><img src="https://img.shields.io/badge/Support-Ko--fi-555862?style=for-the-badge&labelColor=121318" alt="Support on Ko-fi"></a>
+  <a href="https://buymeacoffee.com/lucidfabrics"><img src="https://img.shields.io/badge/Buy_me-a_coffee-555862?style=for-the-badge&labelColor=121318" alt="Buy me a coffee"></a>
+</p>
+
 ## License and credits
 
 tw-apkloader is available under the [MIT License](LICENSE). Its loader and Objective-C runtime started from [OH2Recomp](https://github.com/HanVian-06/OH2Recomp) (MIT, copyright 2026 Contributors), which does the same job for another game.
