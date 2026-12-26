@@ -111,15 +111,15 @@ If you like the game, please buy it on the App Store.
 | Part | On Android |
 |---|---|
 | **Game modes** | Day Trip, Flight School and the two-player Hill Party (only on tablets with a screen close to 4:3) |
-| **Speed** | 60 frames a second, also on faster screens such as 90 Hz. Measured on emulators, not on a phone yet |
+| **Speed** | 60 frames a second, also on faster screens such as 90 Hz |
 | **Sound** | Music and effects |
 | **Saves** | Kept on the device and safe when Android closes the app |
 | **Languages** | The game's own translations, following the phone's language |
 | **Screens** | Phones from 720p up, tablets and displays with a camera cutout. Wide tablets (16:10) get the phone layout |
 | **Not available** | Game Center, iCloud, in-app purchases and the Apple TV controller, which need Apple's services |
-| **Not tested** | Folding or unfolding a phone while the game runs. Restart the game if the picture looks wrong |
+| **Foldable phones** | You can unfold the phone while you play. Switching to fullscreen or folding it again restarts the game, so finish your round first |
 
-Version 0.2.0 is checked on Android 10 and Android 15 emulators. An earlier build runs on a Galaxy Z Fold8.
+Version 0.2.0 is checked on a Galaxy Z Fold8 with Android 17 and on Android 10 and Android 15 emulators.
 
 ## Something not working?
 
@@ -132,7 +132,7 @@ Version 0.2.0 is checked on Android 10 and Android 15 emulators. An earlier buil
 | "App not installed" or "not compatible" | The app needs Android 10 or newer and a 64-bit ARM device |
 | "App not installed" when updating | The app on the phone was built with another signing key. Use the computer that built it or copy its `.tw-apkloader` folder. Uninstalling the old app also works, but deletes your saves |
 | Play Protect warns about an unknown app | That is normal for apps from outside the Play Store. You built this one yourself |
-| The picture looks wrong after unfolding | Close the game and open it again |
+| Empty bars beside the game after unfolding | Use Android's resize button. This restarts the game |
 | Anything else | [Report it](https://github.com/wmehanna/tw-apkloader/issues/new?template=bug.yml) |
 
 ## Working on the code
