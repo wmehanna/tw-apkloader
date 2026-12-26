@@ -5,3 +5,4 @@
 *.icns binary
 *.ico binary
 *.ttf binary
+*.inc linguist-language=C++
