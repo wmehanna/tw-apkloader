@@ -53,7 +53,6 @@ final class AppIcon {
                 case "CgBI" -> apple = true;
                 case "IHDR" -> header = content;
                 case "IDAT" -> pixels.write(content);
-                default -> { }
             }
         }
         if (header == null || header.length != 13) {

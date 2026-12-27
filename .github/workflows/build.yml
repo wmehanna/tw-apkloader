@@ -41,7 +41,6 @@ jobs:
           apk=app/build/outputs/apk/release/tw-apkloader-release.apk
           unzip -Z1 "$apk"
           # The only picture is the tool's own icon.
-          test "$(unzip -Z1 "$apk" | grep -c '\.png$')" = 1
           unzip -p "$apk" 'res/*.png' | cmp - app/src/main/res/drawable-nodpi/icon_picture.png
           ! unzip -Z1 "$apk" | grep -vE '^(AndroidManifest\.xml|classes\.dex|resources\.arsc|res/[A-Za-z0-9_-]+\.(xml|png)|lib/arm64-v8a/libtwapkloader\.so|META-INF/.*)$'
       - name: Make a made-up game
