@@ -16,7 +16,7 @@ android {
         applicationId = 'io.github.wmehanna.twapkloader'
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
+        versionCode = 3
         versionName = version
 
         ndk {
@@ -39,6 +39,7 @@ android {
 
     buildTypes {
         release {
+            crunchPngs = false // keeps the icon as it is in the source, which the build check compares
             // The tool replaces this signature with the player's own.
             signingConfig = signingConfigs.debug
         }

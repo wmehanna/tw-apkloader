@@ -40,7 +40,10 @@ jobs:
         run: |
           apk=app/build/outputs/apk/release/tw-apkloader-release.apk
           unzip -Z1 "$apk"
-          ! unzip -Z1 "$apk" | grep -vE '^(AndroidManifest\.xml|classes\.dex|resources\.arsc|res/[A-Za-z0-9_-]+\.xml|lib/arm64-v8a/libtwapkloader\.so|META-INF/.*)$'
+          # The only picture is the tool's own icon.
+          test "$(unzip -Z1 "$apk" | grep -c '\.png$')" = 1
+          unzip -p "$apk" 'res/*.png' | cmp - app/src/main/res/drawable-nodpi/icon_picture.png
+          ! unzip -Z1 "$apk" | grep -vE '^(AndroidManifest\.xml|classes\.dex|resources\.arsc|res/[A-Za-z0-9_-]+\.(xml|png)|lib/arm64-v8a/libtwapkloader\.so|META-INF/.*)$'
       - name: Make a made-up game
         shell: bash
         run: |
@@ -48,13 +51,20 @@ jobs:
           cp cli/build/bundle/*.tar.gz "a new folder/download.tar.gz"
           cd "a new folder"
           python -c "
-          import struct, zipfile
+          import struct, zipfile, zlib
           program = struct.pack('<14I', 0xFEEDFACF, 0x0100000C, 0, 2, 1, 24, 0, 0, 0x2C, 24, 0, 100, 0, 0)
-          zipfile.ZipFile('Tiny Wings.ipa', 'w').writestr('Payload/Tiny Wings.app/Tiny Wings', program)
+          chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+          icon = (bytes([137]) + b'PNG' + bytes([13, 10, 26, 10]) + chunk(b'IHDR', struct.pack('>2I5B', 1, 1, 8, 2, 0, 0, 0))
+                  + chunk(b'IDAT', zlib.compress(bytes([0, 255, 0, 0]))) + chunk(b'IEND', b''))
+          with zipfile.ZipFile('Tiny Wings.ipa', 'w') as ipa:
+              ipa.writestr('Payload/Tiny Wings.app/Tiny Wings', program)
+              ipa.writestr('Payload/Tiny Wings.app/AppIcon.png', icon)
           "
       - name: Try the download like in the README
         if: runner.os != 'Windows'
         working-directory: a new folder
+        env:
+          DISPLAY: ":77" # a screen that is not there, which the command must not need
         run: |
           tar -xf download.tar.gz
           cd tw-apkloader
@@ -72,6 +82,10 @@ jobs:
         run: |
           cd "a new folder"
           "$ANDROID_HOME"/build-tools/36.0.0/zipalign* -c -P 16 4 "my game.apk"
+          # The icon comes from the player's copy.
+          unzip -p "my game.apk" 'res/*.png' > icon.png
+          test -s icon.png
+          if cmp -s icon.png ../app/src/main/res/drawable-nodpi/icon_picture.png; then exit 1; fi
           # Versions in the names would leave old files behind after an update.
           if find tw-apkloader -name '*[0-9].jar' | grep .; then exit 1; fi
           test -s tw-apkloader/LICENSE

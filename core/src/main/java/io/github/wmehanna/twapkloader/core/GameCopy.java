@@ -30,6 +30,7 @@ public final class GameCopy implements AutoCloseable {
     /** The only version the loader was made for. Another one can need functions that it does not have. */
     private static final String VERSION = "2.5.1";
     private static final int MAX_PLIST_SIZE = 1 << 20;
+    private static final int MAX_ICON_SIZE = 1 << 20;
 
     private static final int MACHO_MAGIC_64 = 0xFEEDFACF;
     private static final int CPU_TYPE_ARM64 = 0x0100000C;
@@ -106,6 +107,28 @@ public final class GameCopy implements AutoCloseable {
         extract(program, executable);
     }
 
+    /** The largest icon as it is in the file, in Apple's own kind of PNG. Null if there is none. */
+    public byte[] icon() throws IOException {
+        ZipEntry largest = null;
+        Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            boolean isIcon = entry.getName().startsWith(APP_DIR + "AppIcon") && entry.getName().endsWith(".png");
+            if (isIcon && entry.getSize() >= 0 && entry.getSize() <= MAX_ICON_SIZE && (largest == null || entry.getSize() > largest.getSize())) {
+                largest = entry;
+            }
+        }
+        return largest == null ? null : read(largest);
+    }
+
+    private byte[] read(ZipEntry entry) throws IOException {
+        byte[] content = new byte[(int) entry.getSize()];
+        try (DataInputStream in = new DataInputStream(zip.getInputStream(entry))) {
+            in.readFully(content);
+        }
+        return content;
+    }
+
     private static boolean isGameData(ZipEntry entry) {
         String name = entry.getName();
         return !entry.isDirectory() && name.startsWith(APP_DIR) && !name.equals(EXECUTABLE)
@@ -130,11 +153,7 @@ public final class GameCopy implements AutoCloseable {
         if (entry == null || entry.getSize() < 0 || entry.getSize() > MAX_PLIST_SIZE) {
             return;
         }
-        byte[] plist = new byte[(int) entry.getSize()];
-        try (DataInputStream in = new DataInputStream(zip.getInputStream(entry))) {
-            in.readFully(plist);
-        }
-        String version = InfoPlist.text(plist, "CFBundleShortVersionString");
+        String version = InfoPlist.text(read(entry), "CFBundleShortVersionString");
         if (version != null && !version.equals(VERSION)) {
             throw new UnusableCopyException(Reason.OTHER_VERSION);
         }

@@ -66,7 +66,7 @@ After a few seconds there is a `tiny-wings.apk` next to it.
 
 Copy `tiny-wings.apk` to the phone, for example through your own cloud storage. Then open it there. Android asks once if that app may install other apps. With `adb` set up, `adb install -r tiny-wings.apk` does the same over a cable.
 
-That's it. Look for the app called tw-apkloader and open it to play.
+That's it. Look for the app called Tiny Wings and open it to play.
 
 > [!IMPORTANT]
 > Your first build creates your own signing key in the folder `.tw-apkloader` in your home folder. Keep a copy of it. Android only accepts an update that is signed with the same key. Uninstalling the app deletes your saves.

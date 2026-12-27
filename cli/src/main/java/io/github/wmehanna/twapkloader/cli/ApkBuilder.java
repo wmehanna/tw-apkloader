@@ -46,7 +46,7 @@ final class ApkBuilder {
             }
             try (ZipFile from = new ZipFile(app.toFile());
                     ZipOutputStream to = new ZipOutputStream(Files.newOutputStream(unsigned))) {
-                copyApp(from, to);
+                copyApp(from, to, icon(game));
                 to.putNextEntry(new ZipEntry(GAME));
                 game.writeTo(to);
                 to.closeEntry();
@@ -60,10 +60,31 @@ final class ApkBuilder {
         }
     }
 
-    private static void copyApp(ZipFile from, ZipOutputStream to) throws IOException {
+    /** The app has one PNG, the picture behind its icon. Android's build tools pick its name. */
+    static boolean isIcon(String name) {
+        return name.startsWith("res/") && name.endsWith(".png");
+    }
+
+    /** Null when this copy has no usable icon. The app then keeps the tool's own, because the game runs without it. */
+    private static byte[] icon(GameCopy game) {
+        try {
+            byte[] icon = game.icon();
+            return icon == null ? null : AppIcon.fromIphone(icon);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static void copyApp(ZipFile from, ZipOutputStream to, byte[] icon) throws IOException {
         Enumeration<? extends ZipEntry> entries = from.entries();
         while (entries.hasMoreElements()) {
             ZipEntry entry = entries.nextElement();
+            if (icon != null && isIcon(entry.getName())) {
+                to.putNextEntry(new ZipEntry(entry.getName()));
+                to.write(icon);
+                to.closeEntry();
+                continue;
+            }
             ZipEntry copy = new ZipEntry(entry.getName());
             if (entry.getMethod() == ZipEntry.STORED) {
                 // Android reads the native code and the resources straight from the APK.

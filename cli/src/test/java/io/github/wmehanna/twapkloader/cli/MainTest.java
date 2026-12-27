@@ -93,6 +93,31 @@ public class MainTest {
     }
 
     @Test
+    public void theAppHasTheIconFromThePlayersCopy() throws Exception {
+        byte[] icon = AppIconTest.appleIcon(8);
+
+        assertArrayEquals(AppIcon.fromIphone(icon), iconAfterBuilding(ipa(0, icon)));
+    }
+
+    @Test
+    public void aCopyWithoutAUsableIconStillBuilds() throws Exception {
+        byte[] own = iconAfterBuilding(ipa(0));
+
+        assertArrayEquals(own, iconAfterBuilding(ipa(0, new byte[] {1, 2, 3})));
+    }
+
+    private byte[] iconAfterBuilding(Path ipa) throws Exception {
+        assertEquals(text(err), Main.OK, run("build", ipa.toString(), "-o", apk.toString()));
+        Files.delete(ipa);
+        assertTrue(new ApkVerifier.Builder(apk.toFile()).build().verify().isVerified());
+        try (ZipFile zip = new ZipFile(apk.toFile())) {
+            var icons = zip.stream().filter(entry -> ApkBuilder.isIcon(entry.getName())).toList();
+            assertEquals("the app has one picture", 1, icons.size());
+            return zip.getInputStream(icons.get(0)).readAllBytes();
+        }
+    }
+
+    @Test
     public void everyBuildHasTheSameKey() throws Exception {
         String ipa = ipa(0).toString();
         run("build", ipa, "-o", apk.toString());
@@ -225,12 +250,24 @@ public class MainTest {
     }
 
     private Path ipa(int encryption) throws IOException {
+        return ipa(encryption, null);
+    }
+
+    private Path ipa(int encryption, byte[] icon) throws IOException {
         Path file = folder.newFile("Tiny Wings é.ipa").toPath();
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
             zip.putNextEntry(new ZipEntry(APP + "Tiny Wings"));
             zip.write(program(encryption));
             zip.putNextEntry(new ZipEntry(APP + "level.plist"));
             zip.write("level".getBytes(StandardCharsets.UTF_8));
+            if (icon != null) {
+                zip.putNextEntry(new ZipEntry(APP + "AppIcon-1.png"));
+                zip.write(0); // smaller, so not the one to take
+                zip.putNextEntry(new ZipEntry(APP + "AppIcon-1@2x.png"));
+                zip.write(icon);
+                zip.putNextEntry(new ZipEntry(APP + "AppIcon-1~ipad.png"));
+                zip.write(0);
+            }
             zip.closeEntry();
         }
         return file;
