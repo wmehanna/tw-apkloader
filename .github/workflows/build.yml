@@ -83,9 +83,12 @@ jobs:
           cd "a new folder"
           "$ANDROID_HOME"/build-tools/36.0.0/zipalign* -c -P 16 4 "my game.apk"
           # The icon comes from the player's copy.
-          unzip -p "my game.apk" 'res/*.png' > icon.png
-          test -s icon.png
-          if cmp -s icon.png ../app/src/main/res/drawable-nodpi/icon_picture.png; then exit 1; fi
+          python -c "
+          import zipfile
+          apk = zipfile.ZipFile('my game.apk')
+          icon, = [name for name in apk.namelist() if name.startswith('res/') and name.endswith('.png')]
+          assert apk.read(icon) != open('../app/src/main/res/drawable-nodpi/icon_picture.png', 'rb').read()
+          "
           # Versions in the names would leave old files behind after an update.
           if find tw-apkloader -name '*[0-9].jar' | grep .; then exit 1; fi
           test -s tw-apkloader/LICENSE
