@@ -40,6 +40,9 @@ public final class Main {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0) {
+            System.setProperty("java.awt.headless", "true"); // the command draws the icon, also without a screen
+        }
         Path keyFile = Path.of(System.getProperty("user.home"), ".tw-apkloader", "signing-key.p12");
         if (args.length == 0 && !GraphicsEnvironment.isHeadless()) {
             BuilderWindow.open(keyFile);

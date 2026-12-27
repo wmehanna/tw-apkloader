@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (27/12/2026)
+
+- The app on the phone has the game's own icon, taken from your `.ipa` while the tool builds, and is called Tiny Wings
+
 ## 0.2.0 (25/12/2026)
 
 - A window: drop the `.ipa` in and get the `.apk` next to it, on Mac, Windows and Linux, in light and dark
